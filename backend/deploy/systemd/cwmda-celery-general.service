@@ -1,0 +1,20 @@
+[Unit]
+Description=CWMDA Celery General Worker (queue: celery)
+After=network-online.target docker.service
+PartOf=cwmda.target
+
+[Service]
+Type=simple
+User=ztt
+Group=ztt
+WorkingDirectory=/home/ztt/development/CWMDA/backend
+Environment=PYTHONPATH=/home/ztt/development/CWMDA/backend
+Environment=PATH=/home/ztt/mambaforge/envs/fba/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/ztt/mambaforge/envs/fba/bin/celery -A backend.app.task.celery worker -l info -P gevent --hostname fba-general@%h -Q celery
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=cwmda.target

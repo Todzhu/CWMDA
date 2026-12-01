@@ -1,0 +1,20 @@
+[Unit]
+Description=CWMDA Celery Single-Cell QC Worker (queue: single_cell_qc)
+After=network-online.target docker.service
+PartOf=cwmda.target
+
+[Service]
+Type=simple
+User=ztt
+Group=ztt
+WorkingDirectory=/home/ztt/development/CWMDA/backend
+Environment=PYTHONPATH=/home/ztt/development/CWMDA/backend
+Environment=PATH=/home/ztt/mambaforge/envs/fba/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/ztt/mambaforge/envs/fba/bin/celery -A backend.app.task.celery worker -l info -P prefork --hostname fba-single-cell-qc@%h -Q single_cell_qc -c 1 --prefetch-multiplier=1
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=cwmda.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=CWMDA Backend Stack (API + Celery Workers + Beat)
+After=network-online.target docker.service
+Wants=cwmda-api.service cwmda-celery-general.service cwmda-celery-analysis.service cwmda-celery-sc-pipeline.service cwmda-celery-sc-qc.service cwmda-celery-beat.service
+
+[Install]
+WantedBy=multi-user.target
