@@ -1,28 +1,40 @@
 import os
+import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from backend.app.scPipeline.service import download_cache
-from backend.app.scPipeline.service.download_cache import DOWNLOAD_CACHE_TTL_SECONDS, expired_downloads
+from backend.app.scPipeline.service.download_cache import (
+    DOWNLOAD_CACHE_TTL_SECONDS,
+    STALE_RUN_TTL_SECONDS,
+    expired_downloads,
+)
 
 
-def test_only_old_download_versions_expire_and_history_remains(tmp_path):
+def test_expired_downloads_include_legacy_and_stale_current_but_keep_fresh_and_symlinks(tmp_path):
     cache = tmp_path / '.downloads'
     cache.mkdir()
     now = DOWNLOAD_CACHE_TTL_SECONDS * 3
-    for index, name in enumerate(['old', 'current', 'recent']):
-        path = cache / f'sc_pipeline_results_{name}.zip'
+    old = cache / 'sc_pipeline_results_old.zip'
+    legacy = cache / 'sc_pipeline_results.zip'
+    stale_current = cache / 'sc_pipeline_results_current.zip'
+    fresh = cache / 'sc_pipeline_results_recent.zip'
+    for idx, path in enumerate((old, legacy, stale_current)):
         path.write_bytes(b'zip')
-        os.utime(path, (index + 1, index + 1))
+        os.utime(path, (idx + 1, idx + 1))
+    fresh.write_bytes(b'zip')
+    os.utime(fresh, (now - 60, now - 60))
+
     history = tmp_path / '.history/old/results.rds'
     history.parent.mkdir(parents=True)
     history.write_bytes(b'keep')
     alias = cache / 'sc_pipeline_results_alias.zip'
     alias.symlink_to(history)
+
     candidates = expired_downloads(tmp_path, current_task_id='current', now=now)
-    assert candidates == [cache / 'sc_pipeline_results_old.zip']
+    assert candidates == [old, legacy, stale_current]
     assert history.read_bytes() == b'keep'
 
 
@@ -47,13 +59,15 @@ def test_archives_in_old_run_views_expire_without_deleting_analysis(tmp_path):
     now = DOWNLOAD_CACHE_TTL_SECONDS * 3
     recent = tmp_path / '.runs/recent/.downloads/sc_pipeline_results_same-report-task.zip'
     os.utime(recent, (now, now))
+    current = tmp_path / '.runs/current/.downloads/sc_pipeline_results_same-report-task.zip'
+    os.utime(current, (now - 10, now - 10))
     candidates = expired_downloads(tmp_path, current_task_id='same-report-task', current_version='current', now=now)
     assert candidates == [tmp_path / '.runs/old/.downloads/sc_pipeline_results_same-report-task.zip']
     assert all(path.read_bytes() == b'keep' for path in (tmp_path / '.runs').glob('*/result.rds'))
 
 
 @pytest.mark.anyio
-async def test_cleanup_reports_old_runs_but_only_deletes_expired_archives(tmp_path, monkeypatch):
+async def test_cleanup_prunes_expired_archives_and_stale_unreferenced_runs(tmp_path, monkeypatch):
     pipeline = SimpleNamespace(id=1, user_id=7, status='completed', steps=[], metadata_json={'output_version': 'current'})
     session = MagicMock()
     session.execute = AsyncMock()
@@ -69,27 +83,34 @@ async def test_cleanup_reports_old_runs_but_only_deletes_expired_archives(tmp_pa
     runs = tmp_path / '7/sc-pipeline/1/.runs'
     old = runs / 'old'
     current = runs / 'current'
-    orphan = runs / 'orphan'
-    for run in (old, current, orphan):
+    stale_orphan = runs / 'stale_orphan'
+    fresh_orphan = runs / 'fresh_orphan'
+    for run in (old, current, stale_orphan, fresh_orphan):
         (run / '.downloads').mkdir(parents=True)
     (current / 'cycle').symlink_to('cycle')
     upstream = old / '01-CellRanger'
     upstream.mkdir()
     (upstream / 'counts.csv').write_bytes(b'counts')
     (current / '01-CellRanger').symlink_to(upstream, target_is_directory=True)
+
     old_zip = old / '.downloads/sc_pipeline_results_old.zip'
     old_zip.write_bytes(b'old zip')
     os.utime(old_zip, (1, 1))
     current_zip = current / '.downloads/sc_pipeline_results_current.zip'
     current_zip.write_bytes(b'current zip')
 
+    stale_mtime = time.time() - STALE_RUN_TTL_SECONDS - 60
+    os.utime(stale_orphan, (stale_mtime, stale_mtime))
+
     preview = await download_cache.cleanup_expired_downloads(dry_run=True, keep_recent_runs=0)
-    assert {item['path'] for item in preview} == {str(old_zip), str(orphan)}
+    assert {item['path'] for item in preview} == {str(old_zip), str(stale_orphan)}
     assert old_zip.is_file()
+    assert stale_orphan.is_dir()
 
     result = await download_cache.cleanup_expired_downloads(dry_run=False, keep_recent_runs=0)
-    assert {item['path'] for item in result} == {str(old_zip), str(orphan)}
+    assert {item['path'] for item in result} == {str(old_zip), str(stale_orphan)}
     assert not old_zip.exists()
-    assert orphan.is_dir()
+    assert not stale_orphan.exists()
+    assert fresh_orphan.is_dir()
     assert current_zip.is_file()
     assert (current / '01-CellRanger/counts.csv').read_bytes() == b'counts'

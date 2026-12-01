@@ -1,5 +1,6 @@
 import asyncio
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -9,19 +10,47 @@ from backend.app.scPipeline.crud import sc_pipeline_crud
 from backend.app.scPipeline.model import ScPipeline
 from backend.app.scPipeline.service.execution_state import ACTIVE_STATUSES
 from backend.common.execution.locks import execution_lock
+from backend.common.log import log
 from backend.core.conf import settings
 from backend.core.path_conf import BASE_PATH
 from backend.database.db import async_db_session
 
 DOWNLOAD_CACHE_TTL_SECONDS = 14 * 24 * 60 * 60
+STALE_RUN_TTL_SECONDS = 7 * 24 * 60 * 60
 DEFAULT_KEEP_RUN_VERSIONS = 2
 
 
-def _referenced_run_versions(runs_dir: Path, seed_versions: set[str]) -> set[str]:
+def _collect_run_symlinks_under(search_root: Path, resolved_runs_dir: Path, *, skip_name: str | None = None) -> set[str]:
+    referenced: set[str] = set()
+    if not search_root.is_dir() or search_root.is_symlink():
+        return referenced
+    for dirpath, dirnames, filenames in os.walk(search_root, followlinks=False):
+        current = Path(dirpath)
+        if skip_name and current == search_root and skip_name in dirnames:
+            dirnames.remove(skip_name)
+        for name in (*dirnames, *filenames):
+            entry = current / name
+            if not entry.is_symlink():
+                continue
+            try:
+                target = entry.resolve()
+            except (OSError, RuntimeError):  # Broken or cyclic symlink on older Python versions.
+                continue
+            if target.is_relative_to(resolved_runs_dir):
+                rel = target.relative_to(resolved_runs_dir)
+                if rel.parts:
+                    referenced.add(rel.parts[0])
+    return referenced
+
+
+def _referenced_run_versions(runs_dir: Path, seed_versions: set[str], *, root: Path | None = None) -> set[str]:
     """Return seed_versions plus every .runs/<version> transitively referenced by symlinks."""
     resolved_runs_dir = runs_dir.resolve()
     protected: set[str] = set()
-    queue = [version for version in seed_versions if version]
+    initial = {version for version in seed_versions if version}
+    if root is not None:
+        initial |= _collect_run_symlinks_under(root, resolved_runs_dir, skip_name='.runs')
+    queue = list(initial)
     while queue:
         version = queue.pop()
         if version in protected:
@@ -30,22 +59,9 @@ def _referenced_run_versions(runs_dir: Path, seed_versions: set[str]) -> set[str
         run_path = runs_dir / version
         if not run_path.is_dir() or run_path.is_symlink():
             continue
-        for dirpath, dirnames, filenames in os.walk(run_path, followlinks=False):
-            current = Path(dirpath)
-            for name in (*dirnames, *filenames):
-                entry = current / name
-                if not entry.is_symlink():
-                    continue
-                try:
-                    target = entry.resolve()
-                except (OSError, RuntimeError):  # Broken or cyclic symlink on older Python versions.
-                    continue
-                if target.is_relative_to(resolved_runs_dir):
-                    rel = target.relative_to(resolved_runs_dir)
-                    if rel.parts:
-                        target_version = rel.parts[0]
-                        if target_version not in protected:
-                            queue.append(target_version)
+        for target_version in _collect_run_symlinks_under(run_path, resolved_runs_dir):
+            if target_version not in protected:
+                queue.append(target_version)
     return protected
 
 
@@ -54,12 +70,14 @@ def expired_run_versions(
     *,
     protected_versions: set[str],
     keep_recent: int = DEFAULT_KEEP_RUN_VERSIONS,
+    now: float | None = None,
+    min_age_seconds: float = 0,
 ) -> list[Path]:
-    """List older run directories for review. Published outputs may still link to them."""
+    """List unreferenced .runs/<version> directories eligible for pruning."""
     runs_dir = root / '.runs'
     if not runs_dir.is_dir() or runs_dir.is_symlink():
         return []
-    effective_protected = _referenced_run_versions(runs_dir, protected_versions)
+    effective_protected = _referenced_run_versions(runs_dir, protected_versions, root=root)
     candidates = [
         path
         for path in runs_dir.iterdir()
@@ -70,9 +88,16 @@ def expired_run_versions(
     if kept_recent:
         # Also protect any ancestor runs symlinked by the recent runs we keep.
         effective_protected = _referenced_run_versions(
-            runs_dir, effective_protected | {path.name for path in kept_recent},
+            runs_dir,
+            effective_protected | {path.name for path in kept_recent},
         )
-    return [path for path in candidates[max(0, keep_recent) :] if path.name not in effective_protected]
+    current_time = time.time() if now is None else now
+    return [
+        path
+        for path in candidates[max(0, keep_recent) :]
+        if path.name not in effective_protected
+        and (min_age_seconds <= 0 or current_time - path.stat().st_mtime > min_age_seconds)
+    ]
 
 
 def _directory_bytes(root: Path) -> int:
@@ -86,25 +111,52 @@ def _directory_bytes(root: Path) -> int:
     return total
 
 
-def expired_downloads(root: Path, *, current_task_id: str | None, now: float, current_version: str | None = None) -> list[Path]:
+def _is_pipeline_results_archive(path: Path) -> bool:
+    name = path.name
+    return name == 'sc_pipeline_results.zip' or (
+        name.startswith('sc_pipeline_results_') and name.endswith('.zip')
+    )
+
+
+def expired_downloads(
+    root: Path,
+    *,
+    current_task_id: str | None = None,
+    now: float,
+    current_version: str | None = None,
+) -> list[Path]:
+    """Return pipeline result zip caches whose mtime exceeds DOWNLOAD_CACHE_TTL_SECONDS."""
+    _ = current_task_id, current_version  # Kept for caller compatibility; downloads refresh mtime via touch().
     caches = [root / '.downloads']
     runs = root / '.runs'
     if runs.is_dir() and not runs.is_symlink():
         caches.extend(run / '.downloads' for run in runs.iterdir() if run.is_dir() and not run.is_symlink())
     archives = sorted(
-        (path for cache in caches if cache.is_dir() and not cache.is_symlink()
-         for path in cache.glob('sc_pipeline_results_*.zip') if path.is_file() and not path.is_symlink()),
+        (
+            path
+            for cache in caches
+            if cache.is_dir() and not cache.is_symlink()
+            for path in cache.iterdir()
+            if _is_pipeline_results_archive(path) and path.is_file() and not path.is_symlink()
+        ),
         key=lambda path: path.stat().st_mtime,
     )
-    current_cache = (root / '.runs' / current_version if current_version else root) / '.downloads'
-    return [path for path in archives[:-1]
-            if not (path.parent == current_cache and (current_version or path.name == f'sc_pipeline_results_{current_task_id}.zip'))
-            and now - path.stat().st_mtime > DOWNLOAD_CACHE_TTL_SECONDS]
+    return [path for path in archives if now - path.stat().st_mtime > DOWNLOAD_CACHE_TTL_SECONDS]
 
 
-async def cleanup_expired_downloads(*, dry_run: bool = True, keep_recent_runs: int = DEFAULT_KEEP_RUN_VERSIONS) -> list[dict]:
-    """Expire download archives. Older analysis runs are only reported, even when removing archives."""
-    candidates = []
+async def cleanup_expired_downloads(
+    *,
+    dry_run: bool = True,
+    keep_recent_runs: int = DEFAULT_KEEP_RUN_VERSIONS,
+    prune_stale_runs: bool = True,
+    stale_run_ttl_seconds: float = STALE_RUN_TTL_SECONDS,
+) -> list[dict]:
+    """Clean expired result zip caches and unreferenced stale .runs directories."""
+    candidates: list[dict] = []
+    removed_zips = 0
+    removed_runs = 0
+    reclaimed_bytes = 0
+    now = time.time()
     async with async_db_session() as db:
         ids = (await db.execute(select(ScPipeline.id))).scalars().all()
         for pipeline_id in ids:
@@ -133,28 +185,47 @@ async def cleanup_expired_downloads(*, dry_run: bool = True, keep_recent_runs: i
                 expired_downloads,
                 root,
                 current_task_id=last_step.task_id if last_step else None,
-                now=time.time(),
+                now=now,
                 current_version=current_version,
             )
             for path in paths:
-                candidates.append({'path': str(path), 'bytes': path.stat().st_size, 'kind': 'zip'})
+                size = path.stat().st_size
+                candidates.append({'path': str(path), 'bytes': size, 'kind': 'zip'})
                 if not dry_run:
                     await asyncio.to_thread(path.unlink, missing_ok=True)
+                    removed_zips += 1
+                    reclaimed_bytes += size
 
-            # Published views can link to files in older runs beyond the retention window.
-            stale_runs = await asyncio.to_thread(
-                expired_run_versions,
-                root,
-                protected_versions=protected_versions,
-                keep_recent=keep_recent_runs,
-            )
-            if stale_runs:
+            runs_dir = root / '.runs'
+            if runs_dir.is_dir() and not runs_dir.is_symlink():
                 try:
                     with execution_lock(root):
+                        stale_runs = await asyncio.to_thread(
+                            expired_run_versions,
+                            root,
+                            protected_versions=protected_versions,
+                            keep_recent=keep_recent_runs,
+                            now=now,
+                            min_age_seconds=stale_run_ttl_seconds,
+                        )
+                        resolved_runs_dir = runs_dir.resolve()
                         for run_dir in stale_runs:
+                            if not run_dir.is_dir() or run_dir.is_symlink():
+                                continue
+                            if run_dir.resolve().parent != resolved_runs_dir:
+                                continue
                             size = await asyncio.to_thread(_directory_bytes, run_dir)
                             candidates.append({'path': str(run_dir), 'bytes': size, 'kind': 'run_version'})
+                            if not dry_run and prune_stale_runs:
+                                await asyncio.to_thread(shutil.rmtree, run_dir)
+                                removed_runs += 1
+                                reclaimed_bytes += size
                 except BlockingIOError:
                     pass
             await db.commit()
+    if not dry_run and (removed_zips or removed_runs):
+        log.info(
+            f'单细胞缓存清理完成：removed_zips={removed_zips}, '
+            f'removed_runs={removed_runs}, reclaimed_bytes={reclaimed_bytes}'
+        )
     return candidates
