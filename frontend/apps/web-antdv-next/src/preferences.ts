@@ -34,7 +34,7 @@ export const overridesPreferences = defineOverridesPreferences({
     styleType: 'plain',
   },
   sidebar: {
-    width: 228,
+    width: 192,
   },
   tabbar: {
     enable: true,

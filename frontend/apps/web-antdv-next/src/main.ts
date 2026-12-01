@@ -38,6 +38,9 @@ async function initApplication() {
     navigation: {
       styleType: 'plain',
     },
+    sidebar: {
+      width: 192,
+    },
     tabbar: {
       height: 36,
       styleType: 'plain',

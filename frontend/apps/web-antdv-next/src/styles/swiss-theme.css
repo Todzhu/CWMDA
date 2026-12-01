@@ -91,7 +91,7 @@ header.bg-header .ant-breadcrumb li:last-child {
   color: #121212;
 }
 
-/* 广科安德宽幅官方 Logo 比例适配 + 左对齐极轻中文副标题 + 228px 侧栏贯穿竖线 */
+/* 广科安德宽幅官方 Logo 比例适配 + 左对齐极轻中文副标题 + 192px 侧栏贯穿竖线 */
 header[class*='bg-header']:has(> div:first-child img[src*='cwmda-logo']) {
   padding-left: 0 !important;
 }
@@ -107,17 +107,17 @@ header[class*='bg-header'] > div:first-child:has(img[src*='cwmda-logo']) {
 
 header[class*='bg-header'] > div:first-child:has(img[src*='cwmda-logo']) > div,
 header[class*='bg-header'] > div:first-child:has(img[src*='cwmda-logo']) a {
-  gap: 10px !important;
+  gap: 8px !important;
   justify-content: flex-start;
   width: 100%;
   height: 100%;
-  padding: 0 12px 0 14px !important;
+  padding: 0 10px 0 12px !important;
 }
 
 header img[src*='cwmda-logo'],
 aside img[src*='cwmda-logo'] {
   width: auto !important;
-  height: 34px !important;
+  height: 28px !important;
   max-width: none !important;
 }
 
@@ -125,33 +125,90 @@ aside img[src*='cwmda-logo'] {
   display: inline-block;
   flex-shrink: 0;
   width: 1px;
-  height: 16px;
+  height: 14px;
   background-color: #d4d4ce;
 }
 
 .cwmda-header-brand-subtitle {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   color: #6b6b66;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
-/* ==================== 左侧哑光技术导航轨 ==================== */
+/* ==================== 左侧哑光技术导航轨（192px 紧凑精密档） ==================== */
 aside.bg-sidebar,
 aside[class*='bg-sidebar'] {
   background-color: #f7f7f5 !important;
   border-right: 1px solid #c8c8c2 !important;
 }
 
+aside[class*='bg-sidebar'] .vben-menu.is-vertical {
+  --menu-font-size: 14px;
+  --menu-title-width: 132px;
+  --menu-item-icon-size: 16px;
+  --menu-item-height: 38px;
+  --menu-item-padding-y: 0px;
+  --menu-item-padding-x: 10px;
+  --menu-item-margin-y: 2px;
+  --menu-item-margin-x: 8px;
+  --menu-item-collapse-padding-y: 0px;
+  --menu-item-collapse-margin-x: 6px;
+  --menu-item-indent: 16px;
+  --menu-item-color: #4a4a48;
+  --menu-item-hover-color: #121212;
+  --menu-item-hover-background-color: #eaeae7;
+  --menu-submenu-hover-color: #121212;
+  --menu-submenu-hover-background-color: #eaeae7;
+
+  padding-top: 6px;
+}
+
+aside[class*='bg-sidebar'] .vben-menu.is-vertical:not(.is-collapse) > .vben-menu-item,
+aside[class*='bg-sidebar'] .vben-menu.is-vertical:not(.is-collapse) > .vben-sub-menu > .vben-sub-menu-content {
+  padding-left: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+aside[class*='bg-sidebar'] .vben-menu.is-vertical:not(.is-collapse) .vben-menu__icon {
+  margin-right: 10px;
+}
+
+aside[class*='bg-sidebar'] .vben-menu.is-vertical .vben-sub-menu .vben-menu,
+.vben-menu__popup-container {
+  --menu-font-size: 13px;
+  --menu-item-height: 34px;
+  --menu-item-icon-size: 15px;
+}
+
+aside[class*='bg-sidebar'] .vben-menu.is-vertical .vben-sub-menu .vben-menu .vben-menu-item,
+aside[class*='bg-sidebar'] .vben-menu.is-vertical .vben-sub-menu .vben-menu .vben-sub-menu-content,
+.vben-menu__popup-container .vben-menu-item,
+.vben-menu__popup-container .vben-sub-menu-content {
+  font-weight: 400;
+}
+
 /* Vben 左侧菜单项锐利选中态 */
 .vben-menu-item,
 .vben-sub-menu-content {
+  border: 1px solid transparent !important;
   border-radius: 3px !important;
   transition:
     background-color 160ms var(--ease-workbench),
     color 160ms var(--ease-workbench),
     border-color 160ms var(--ease-workbench) !important;
+}
+
+aside[class*='bg-sidebar'] .vben-menu-item:not(.is-active) .vben-menu__icon,
+aside[class*='bg-sidebar'] .vben-sub-menu-content .vben-menu__icon {
+  color: #7a7a76;
+}
+
+aside[class*='bg-sidebar'] .vben-menu-item:not(.is-active):hover .vben-menu__icon,
+aside[class*='bg-sidebar'] .vben-sub-menu-content:hover .vben-menu__icon {
+  color: #121212;
 }
 
 .vben-menu-item.is-active {
