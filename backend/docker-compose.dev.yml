@@ -1,0 +1,65 @@
+# FBA 开发环境 - 仅核心中间件
+# 用法: docker compose -f docker-compose.dev.yml up -d
+
+networks:
+  fba_network:
+    name: fba_network
+    driver: bridge
+
+volumes:
+  fba_mysql_data:
+    name: fba_mysql_data
+  fba_redis:
+    name: fba_redis
+  fba_rabbitmq:
+    name: fba_rabbitmq
+
+services:
+  fba_mysql:
+    image: mysql:8.0
+    ports:
+      - 13306:3306
+    container_name: fba_mysql
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=123456
+      - MYSQL_DATABASE=fba
+      - TZ=Asia/Shanghai
+    volumes:
+      - fba_mysql_data:/var/lib/mysql
+    networks:
+      - fba_network
+    command:
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_general_ci
+      --lower_case_table_names=1
+
+  fba_redis:
+    image: redis
+    ports:
+      - 6379:6379
+    container_name: fba_redis
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - fba_redis:/data
+    networks:
+      - fba_network
+
+  fba_rabbitmq:
+    image: rabbitmq:3.13.7-management
+    profiles:
+      - rabbitmq
+    ports:
+      - 15672:15672
+      - 5672:5672
+    container_name: fba_rabbitmq
+    restart: always
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    volumes:
+      - fba_rabbitmq:/var/lib/rabbitmq
+    networks:
+      - fba_network

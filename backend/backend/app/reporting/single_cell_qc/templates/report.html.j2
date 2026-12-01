@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ report.report_title }}</title>
+  <style>
+    :root { --ink:#17212b; --navy:#173a5e; --blue:#2f647f; --line:#cfd5da; --line-dark:#9aa5ae; --soft:#f5f6f6; --paper:#fcfcfa; --muted:#4f5b65; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; color:var(--ink); font-family:"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Arial,sans-serif; font-variant-numeric:tabular-nums; line-height:1.54; }
+    body { background:#e9ecee; }
+    .page { position:relative; width:1120px; min-height:1584px; margin:18px auto; padding:66px 66px 58px; overflow:hidden; background:var(--paper); box-shadow:0 4px 18px #17212b14; break-after:page; page-break-after:always; }
+    .page:last-child { break-after:auto; page-break-after:auto; }
+    .page:not(.cover)::before { content:"杭州广科安德生物科技股份有限公司  ·  单细胞测序数据质量控制报告"; position:absolute; top:25px; right:66px; left:66px; padding-bottom:6px; border-bottom:1px solid #d8dcdf; color:#66717a; font-size:9px; letter-spacing:.3px; }
+    .cover { display:flex; min-height:1584px; flex-direction:column; justify-content:space-between; padding:82px 88px 76px; background:var(--paper); border-top:14px solid var(--navy); }
+    .brand { color:var(--navy); font-size:24px; font-weight:700; letter-spacing:1.2px; }
+    .brand small { display:block; margin-top:5px; color:#5c6871; font-size:12px; font-weight:400; letter-spacing:.3px; }
+    .cover-title { margin-top:120px; padding:56px 0 54px; border-top:1px solid var(--line-dark); border-bottom:1px solid var(--line); }
+    .cover-title::before { content:"PROJECT-LEVEL FASTQ QUALITY CONTROL"; display:block; margin-bottom:22px; color:var(--blue); font-size:12px; font-weight:600; letter-spacing:1.4px; }
+    .cover-title h1 { max-width:850px; margin:0; color:#15283a; font-size:38px; font-weight:600; line-height:1.48; letter-spacing:.4px; }
+    .accent { display:none; }
+    .cover-meta { width:680px; border-top:2px solid var(--navy); }
+    .meta-row { display:grid; grid-template-columns:150px 1fr; padding:14px 4px; border-bottom:1px solid #cfd5da; font-size:17px; }
+    .meta-row span { color:#56616a; font-size:14px; }
+    .section-kicker { color:#5c6871; font-size:10px; font-weight:500; letter-spacing:.7px; text-transform:uppercase; }
+    h2 { margin:3px 0 16px; padding-bottom:8px; border-bottom:1.5px solid var(--navy); color:#152f49; font-size:24px; font-weight:600; line-height:1.35; }
+    h3 { margin:15px 0 7px; color:#254d69; font-size:16px; font-weight:600; line-height:1.4; }
+    h4 { margin:9px 0 4px; font-size:14px; }
+    p { margin:6px 0; }
+    .small { color:var(--muted); font-size:10.5px; }
+    .lead { color:#34434f; font-size:13.5px; line-height:1.72; }
+    .summary-table { font-size:11.5px; }
+    .summary-table th { width:17%; text-align:left; }
+    .summary-table td { width:33%; text-align:left; font-weight:600; white-space:normal; }
+    .key-statistics th,.key-statistics td { width:25%; text-align:center; }
+    .key-statistics td { color:#183b59; font-size:17px; font-weight:600; }
+    .overview-page .summary-table th,.overview-page .summary-table td { padding-top:10px; padding-bottom:10px; }
+    .overview-page .key-statistics th,.overview-page .key-statistics td { padding-top:10px; padding-bottom:10px; }
+    .overview-page h3 { margin-top:24px; }
+    .overview-page .lead { max-width:960px; margin:10px 0 18px; }
+    .overview-page .toc li { padding-top:10px; padding-bottom:10px; }
+    .overview-page .callout { margin-top:20px; padding-top:13px; padding-bottom:13px; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .toc { margin:8px 0 0; padding:0; list-style:none; font-size:13px; }
+    .toc li { display:flex; gap:8px; padding:6px 2px; border-bottom:1px dotted #aeb6bc; }
+    .toc li span:first-child { flex:1; }
+    .method-list { margin:6px 0 6px 19px; padding:0; color:#35444f; font-size:11.5px; }
+    .method-list li { margin:4px 0; padding-left:3px; }
+    .flow { display:grid; grid-template-columns:repeat(5,1fr); gap:13px; margin:12px 0; counter-reset:flow; }
+    .flow div { position:relative; min-height:76px; padding:9px 8px; border:1px solid #c9dce8; border-radius:6px; background:var(--soft); text-align:center; font-size:11px; }
+    .flow div:not(:last-child)::after { content:"→"; position:absolute; right:-13px; top:24px; color:var(--blue); font-size:17px; }
+    .flow b { display:block; margin-bottom:3px; color:var(--blue); font-size:12px; }
+    code { padding:1px 3px; background:#eef0f1; color:#304b60; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:10px; }
+    .table-caption,.figure-caption { color:#27343e; font-size:10.5px; line-height:1.5; }
+    .table-caption { margin:9px 0 5px; font-weight:600; text-align:left; }
+    .caption-detail { color:#5b6670; font-weight:400; }
+    table { width:100%; border-collapse:collapse; border-top:1.5px solid #707b83; border-bottom:1.5px solid #707b83; font-size:10px; }
+    thead { display:table-header-group; }
+    th { background:#e9ecee; color:#263947; font-weight:600; }
+    th,td { padding:5px 4px; border-right:0; border-left:0; border-top:1px solid #d9dddf; border-bottom:1px solid #d9dddf; text-align:right; white-space:nowrap; }
+    tbody tr:nth-child(even) { background:#f7f7f5; }
+    th:first-child,td:first-child { text-align:left; }
+    .definition-table th:nth-child(1),.definition-table td:nth-child(1) { width:22%; }
+    .definition-table th:nth-child(2),.definition-table td:nth-child(2) { width:22%; text-align:left; }
+    .definition-table th:nth-child(3),.definition-table td:nth-child(3) { white-space:normal; text-align:left; }
+    .input-table th,.input-table td { text-align:center; }
+    .input-table th:first-child,.input-table td:first-child { text-align:left; }
+    .figure { margin:8px 0 10px; break-inside:avoid; page-break-inside:avoid; }
+    .qc-figure { width:100%; height:auto; display:block; }
+    .figure.compact { margin:5px 0 8px; }
+    .figure.compact .qc-figure { max-height:460px; }
+    .figure-caption { margin:3px 5px 0; padding-top:4px; border-top:1px solid #e1e3e4; }
+    .figure-caption strong { color:#1c354b; font-weight:600; }
+    .profile-pair { display:grid; gap:3px; }
+    .profile-pair .figure { margin:2px 0; }
+    .note { padding:8px 11px; border:1px solid #d1d6d9; background:#f3f4f3; color:#46535d; font-size:10.5px; }
+    .note strong { color:#263d50; font-weight:600; }
+    .callout { margin:9px 0; padding:9px 12px; border:1px solid #c8ced2; background:#f5f6f5; font-size:11.5px; }
+    .formula { margin:5px 0; padding:7px 10px; border-top:1px solid #d2d7da; border-bottom:1px solid #d2d7da; background:#f2f3f2; color:#263c4e; font-family:"Times New Roman","Noto Sans CJK SC",serif; font-size:12px; }
+    .trace { color:#5d6871; font-size:10.5px; }
+    .page-footer { position:absolute; right:66px; bottom:24px; left:66px; display:flex; justify-content:space-between; padding-top:5px; border-top:1px solid #cfd4d7; color:#657079; font-size:9px; }
+    .cover .page-footer { display:none; }
+    @page { size:1200px 1697px; margin:0; }
+    @media print {
+      body { background:white; }
+      .page { width:1200px; min-height:1697px; margin:0; padding:70px 70px 62px; box-shadow:none; }
+      .page:not(.cover)::before { top:26px; right:70px; left:70px; }
+      .cover { min-height:1697px; padding:86px 94px 82px; }
+      .page-footer { right:70px; bottom:25px; left:70px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="page cover">
+    <div class="brand">杭州广科安德生物科技股份有限公司</div>
+    <div class="cover-title"><div class="accent"></div><h1>{{ report.report_title }}</h1></div>
+    <div class="cover-meta">
+      <div class="meta-row"><span>主项目号</span><strong>{{ report.main_project_no }}</strong></div>
+      <div class="meta-row"><span>报告编号</span><strong>{{ report.report_no }}</strong></div>
+      <div class="meta-row"><span>报告日期</span><strong>{{ report.report_date }}</strong></div>
+    </div>
+    <div class="trace">杭州广科安德生物科技股份有限公司</div>
+  </section>
+
+  <section class="page overview-page">
+    <div class="section-kicker">01 / Project Overview</div><h2>项目概览</h2>
+    <div class="table-caption">表 1　项目基本信息</div>
+    <table class="summary-table"><tbody>
+      {% for row in project_fields|batch(2) %}<tr>{% for label,value in row %}<th>{{ label }}</th><td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody></table>
+    <div class="table-caption">表 2　项目关键统计</div>
+    <table class="key-statistics">
+      <thead><tr><th>分析样本数</th><th>Raw Reads</th><th>Raw Bases</th><th>Clean Rate</th></tr></thead>
+      <tbody><tr><td>{{ samples|length }}</td><td>{{ format_count(aggregate.raw.reads) }}</td><td>{{ format_bases(aggregate.raw.bases) }}</td><td>{{ format_percent(aggregate.clean_rate) }}</td></tr></tbody>
+    </table>
+    <h3>目录</h3>
+    <ol class="toc">
+      <li><span>01　项目概览</span><span>2</span></li>
+      <li><span>02　原始数据与统计方法</span><span>3</span></li>
+      <li><span>03　数据产出统计</span><span>4</span></li>
+      <li><span>04　数据过滤统计</span><span>5</span></li>
+      <li><span>05　碱基质量与处理特征</span><span>6</span></li>
+      <li><span>06　逐碱基质量分布</span><span>7</span></li>
+      <li><span>07　逐碱基组成分布</span><span>8</span></li>
+    </ol>
+    <div class="page-footer"><span>{{ report.main_project_no }} · {{ report.report_no }}</span><span>2</span></div>
+  </section>
+
+  <section class="page rawdata-page">
+    <div class="section-kicker">02 / Raw Data & Methods</div><h2>原始数据与统计方法</h2>
+    <h3>2.1 原始数据说明</h3>
+    <p>Illumina 测序仪通过碱基识别将荧光信号转换为序列，拆分后形成压缩 FASTQ 文件。FASTQ 每条记录由四行组成：以“@”开头的序列标识、碱基序列、以“+”开头的分隔行，以及与每个碱基一一对应的质量字符。质量字符采用 Phred+33 编码，碱基错误概率与质量值的关系为：</p>
+    <div class="formula">Q<sub>phred</sub> = −10 log<sub>10</sub>(P<sub>error</sub>)；Q20 对应错误概率 1%，Q30 对应错误概率 0.1%。</div>
+    <p>本项目为双端测序（PE）。fastp 的 <code>total_reads</code> 将 R1 与 R2 分别计数，因此一个完整的双端片段对应 2 Reads；数据量（Bases）为所有 Reads 实际碱基数之和。</p>
+    <h3>2.2 输入数据清单</h3>
+    <div class="table-caption">表 3　纳入分析的 FASTQ 数据清单</div>
+    <table class="input-table">
+      <thead><tr><th>样本编号</th><th>FASTQ 配对数</th><th>Lane/批次</th><th>R1 文件</th><th>R2 文件</th><th>R1 读长</th><th>R2 读长</th><th>压缩文件大小</th></tr></thead>
+      <tbody>{% for sample in samples %}<tr><td>{{ sample.sample_id }}</td><td>{{ sample.pair_count }}</td><td>{{ sample.lane_text }}</td><td>{{ sample.r1_file_count }}</td><td>{{ sample.r2_file_count }}</td><td>{{ sample.r1_length_text }}</td><td>{{ sample.r2_length_text }}</td><td>{{ format_bytes(sample.input_size) }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="small">样本编号取自 NAS 中的 fastp/样本文件夹名称。文件大小指输入的 gzip 压缩 FASTQ 占用空间，不等于解压后的碱基数据量。</p>
+    <h3>2.3 数据发现和合并原则</h3>
+    <ul class="method-list">
+      <li>以主项目号 {{ report.main_project_no }} 定位原始数据，并对用户在创建报告前确认勾选的样本进行分析；报告正文仅展示主项目号。</li>
+      <li>按样本目录识别 R1/R2 文件并严格配对；同一样本存在多个 Lane 或拆分批次时，所有配对文件均纳入该样本的全量统计。</li>
+      <li>多文件输入在执行时以 FIFO 顺序串联给 fastp，不抽样、不遗漏任一选定 FASTQ；开始分析前校验文件大小和修改时间，防止输入在任务运行期间发生变化。</li>
+      <li>仅保留 fastp JSON 作为内部统计来源以及最终项目级 HTML/PDF；Clean FASTQ 写入 <code>/dev/null</code>，不占用磁盘空间。</li>
+    </ul>
+    <h3>2.4 fastp 处理参数</h3>
+    <div class="table-caption">表 4　fastp 质量控制参数及处理方法</div>
+    <table class="definition-table">
+      <thead><tr><th>处理项</th><th>参数</th><th>本报告采用的方法</th></tr></thead>
+      <tbody>
+        <tr><td>低质量碱基阈值</td><td><code>qualified_quality_phred=20</code></td><td>Phred 质量值低于 20 的碱基定义为不合格碱基。</td></tr>
+        <tr><td>低质量 Read 过滤</td><td><code>unqualified_percent_limit=50</code></td><td>单条 Read 中不合格碱基占比超过 50% 时，该双端 Read pair 不通过过滤。</td></tr>
+        <tr><td>N 碱基过滤</td><td><code>n_base_limit=5</code></td><td>单条 Read 中 N 碱基数超过 5 时，该双端 Read pair 不通过过滤。</td></tr>
+        <tr><td>最短长度</td><td><code>length_required=15</code></td><td>接头/末端处理后 Read 长度短于 15 bp 时归入过短 Reads。</td></tr>
+        <tr><td>双端接头识别</td><td><code>detect_adapter_for_pe</code></td><td>利用双端重叠及序列特征自动推断接头并修剪污染碱基。</td></tr>
+        <tr><td>重叠区校正</td><td><code>correction</code></td><td>当 R1/R2 存在可靠重叠时，利用双端一致性校正重叠区域中的错配碱基。</td></tr>
+        <tr><td>Poly-G 修剪</td><td><code>disable_trim_poly_g</code></td><td>本任务关闭自动 Poly-G 尾修剪，避免将文库固有序列特征误作技术尾。</td></tr>
+        <tr><td>输出策略</td><td>R1/R2 输出至 <code>/dev/null</code></td><td>仅计算统计量，不保存 Clean FASTQ；fastp JSON 是报告数值和图表的唯一统计来源。</td></tr>
+      </tbody>
+    </table>
+    <h3>2.5 过滤分类与统计口径</h3>
+    <p>fastp 的过滤结果按 Reads 计数。通过过滤、低质量、N 过多、过短和过长属于互斥分类，同一样本各分类之和等于 Raw Reads。Clean Rate 按下式计算：</p>
+    <div class="formula">Clean Rate = Passed Filter Reads ÷ Raw Reads × 100%</div>
+    <p><strong>接头修剪并不是过滤分类。</strong>Read 中发现接头并被修剪后，只要仍满足质量和长度条件就可进入 Clean Reads。因此接头修剪率、重叠区校正率和重复率均独立展示，不与互斥过滤结果相加，也不强制合计为 100%。</p>
+    <h3>2.6 指标定义</h3>
+    <div class="table-caption">表 5　报告指标定义与统计口径</div>
+    <table class="definition-table">
+      <thead><tr><th>指标</th><th>计算方式</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td>Raw/Clean Reads</td><td>fastp 总 Reads 数</td><td>过滤前/后 R1 与 R2 的 Reads 总数；一对双端片段计 2 Reads。</td></tr>
+        <tr><td>Raw/Clean Bases</td><td>各 Read 实际长度求和</td><td>过滤前/后的总碱基量；修剪后读长变化会使 Bases 降幅不同于 Reads 降幅。</td></tr>
+        <tr><td>Q20/Q30 Rate</td><td>Q≥20/30 Bases ÷ Total Bases</td><td>错误概率不高于 1%/0.1% 的碱基比例。</td></tr>
+        <tr><td>GC Rate</td><td>(G+C) Bases ÷ Total Bases</td><td>序列中 G/C 碱基比例，用于观察文库组成和过滤前后变化。</td></tr>
+        <tr><td>Adapter Trimmed Rate</td><td>Trimmed Reads ÷ Raw Reads</td><td>至少发生接头修剪的 Reads 比例，与过滤分类可能重叠。</td></tr>
+        <tr><td>Corrected Read Rate</td><td>Corrected Reads ÷ Raw Reads</td><td>双端重叠区发生至少一次碱基校正的 Reads 比例。</td></tr>
+        <tr><td>Duplication Rate</td><td>fastp 重复序列估计</td><td>基于序列前缀抽样估计的重复程度；单细胞文库结构可能影响该指标，不单独作为合格判据。</td></tr>
+      </tbody>
+    </table>
+    <div class="page-footer"><span>{{ report.main_project_no }} · {{ report.report_no }}</span><span>3</span></div>
+  </section>
+
+  <section class="page yield-page">
+    <div class="section-kicker">03 / Data Yield</div><h2>数据产出统计</h2>
+    <p>下表列出每个样本过滤前后的 Reads、Bases 和保留率。Raw/Clean 柱状图均从零起始，以保证柱长正确表达绝对数据量。</p>
+    <div class="table-caption">表 6　各样本过滤前后数据产出及保留率</div>
+    <table>
+      <thead><tr><th>样本编号</th><th>Raw Reads</th><th>Clean Reads</th><th>Clean Rate</th><th>Raw Bases</th><th>Clean Bases</th><th>Bases 保留率</th><th>Raw R1/R2 均长</th><th>Clean R1/R2 均长</th></tr></thead>
+      <tbody>{% for sample in samples %}<tr><td>{{ sample.sample_id }}</td><td>{{ format_count(sample.stats.raw.reads) }}</td><td>{{ format_count(sample.stats.clean.reads) }}</td><td>{{ format_percent(sample.stats.clean_rate) }}</td><td>{{ format_bases(sample.stats.raw.bases) }}</td><td>{{ format_bases(sample.stats.clean.bases) }}</td><td>{{ format_percent((sample.stats.clean.bases / sample.stats.raw.bases) if sample.stats.raw.bases else 0) }}</td><td>{{ "%.1f"|format(sample.stats.raw.read1_mean_length) }}/{{ "%.1f"|format(sample.stats.raw.read2_mean_length) }} bp</td><td>{{ "%.1f"|format(sample.stats.clean.read1_mean_length) }}/{{ "%.1f"|format(sample.stats.clean.read2_mean_length) }} bp</td></tr>{% endfor %}</tbody>
+    </table>
+    <figure class="figure compact">{{ figures.paired_bases|safe }}<figcaption class="figure-caption"><strong>图 1　各样本 Raw 与 Clean Bases。</strong> 横轴从 0 开始；柱长表示 fastp 统计的实际碱基总量，单位为 Gb。</figcaption></figure>
+    <figure class="figure compact">{{ figures.paired_reads|safe }}<figcaption class="figure-caption"><strong>图 2　各样本 Raw 与 Clean Reads。</strong> R1 与 R2 分别计为 1 Read；横轴从 0 开始，单位为百万 Reads（M）。</figcaption></figure>
+    <div class="page-footer"><span>{{ report.main_project_no }} · {{ report.report_no }}</span><span>4</span></div>
+  </section>
+
+  <section class="page filtering-page">
+    <div class="section-kicker">04 / Filtering</div><h2>数据过滤统计</h2>
+    <p>以下计数来自 fastp <code>filtering_result</code>。五类结果互斥，柱状图对每个样本归一化为 100%；其中通过过滤的 Reads 即 Clean Reads。</p>
+    <div class="table-caption">表 7　各样本互斥过滤结果</div>
+    <table>
+      <thead><tr><th>样本编号</th><th>通过过滤</th><th>Clean Rate</th><th>低质量 Reads</th><th>低质量率</th><th>N 过多 Reads</th><th>N 过多率</th><th>过短 Reads</th><th>过长 Reads</th></tr></thead>
+      <tbody>{% for sample in samples %}<tr><td>{{ sample.sample_id }}</td><td>{{ format_count(sample.stats.filtering.passed_reads) }}</td><td>{{ format_percent(sample.stats.clean_rate) }}</td><td>{{ format_count(sample.stats.filtering.low_quality_reads) }}</td><td>{{ format_percent((sample.stats.filtering.low_quality_reads / sample.stats.raw.reads) if sample.stats.raw.reads else 0) }}</td><td>{{ format_count(sample.stats.filtering.too_many_n_reads) }}</td><td>{{ format_percent((sample.stats.filtering.too_many_n_reads / sample.stats.raw.reads) if sample.stats.raw.reads else 0) }}</td><td>{{ format_count(sample.stats.filtering.too_short_reads) }}</td><td>{{ format_count(sample.stats.filtering.too_long_reads) }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <figure class="figure">{{ figures.filtering|safe }}<figcaption class="figure-caption"><strong>图 3　各样本 Raw Reads 的互斥过滤构成。</strong> 通过过滤、低质量、N 过多、过短和过长五类按样本合计为 100%；图中直接标示 Clean Rate。</figcaption></figure>
+    <figure class="figure compact">{{ figures.rejection_rates|safe }}<figcaption class="figure-caption"><strong>图 4　各样本未通过过滤 Reads 的比例。</strong> 为便于观察低占比失败类型而放大纵轴；所有柱仍以 0 为起点。</figcaption></figure>
+    <div class="two-col">
+      <div><h3>低质量过滤</h3><p class="small">低于 Q20 的碱基定义为不合格碱基；当一条 Read 中不合格碱基超过 50% 时，双端序列按 pair 处理并计入低质量 Reads。</p></div>
+      <div><h3>N 与长度过滤</h3><p class="small">单条 Read 中 N 数超过 5 时计入 N 过多；完成修剪后长度不足 15 bp 时计入过短。本项目过短/过长 Reads 均由 fastp 真实结果展示。</p></div>
+    </div>
+    <div class="page-footer"><span>{{ report.main_project_no }} · {{ report.report_no }}</span><span>5</span></div>
+  </section>
+
+  <section class="page metrics-page">
+    <div class="section-kicker">05 / Quality Metrics</div><h2>碱基质量与处理特征</h2>
+    <div class="table-caption">表 8　各样本碱基质量、GC 含量与处理特征</div>
+    <table>
+      <thead><tr><th>样本编号</th><th>Raw Q20</th><th>Clean Q20</th><th>Raw Q30</th><th>Clean Q30</th><th>Raw GC</th><th>Clean GC</th><th>接头修剪率</th><th>重叠校正率</th><th>重复率</th></tr></thead>
+      <tbody>{% for sample in samples %}<tr><td>{{ sample.sample_id }}</td><td>{{ format_percent(sample.stats.raw.q20_rate) }}</td><td>{{ format_percent(sample.stats.clean.q20_rate) }}</td><td>{{ format_percent(sample.stats.raw.q30_rate) }}</td><td>{{ format_percent(sample.stats.clean.q30_rate) }}</td><td>{{ format_percent(sample.stats.raw.gc_rate) }}</td><td>{{ format_percent(sample.stats.clean.gc_rate) }}</td><td>{{ format_percent(sample.stats.adapter.trimmed_read_rate) }}</td><td>{{ format_percent(sample.stats.correction.corrected_read_rate) }}</td><td>{{ format_percent(sample.stats.duplication_rate) }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <h3>接头修剪、重叠区校正及文库特征明细</h3>
+    <div class="table-caption">表 9　各样本修剪、校正及文库特征明细</div>
+    <table>
+      <thead><tr><th>样本编号</th><th>接头修剪 Reads</th><th>修剪 Bases</th><th>修剪率</th><th>校正 Reads</th><th>校正 Bases</th><th>校正率</th><th>重复率</th><th>插入片段峰值</th></tr></thead>
+      <tbody>{% for sample in samples %}<tr><td>{{ sample.sample_id }}</td><td>{{ format_count(sample.stats.adapter.trimmed_reads) }}</td><td>{{ format_count(sample.stats.adapter.trimmed_bases) }}</td><td>{{ format_percent(sample.stats.adapter.trimmed_read_rate) }}</td><td>{{ format_count(sample.stats.correction.corrected_reads) }}</td><td>{{ format_count(sample.stats.correction.corrected_bases) }}</td><td>{{ format_percent(sample.stats.correction.corrected_read_rate) }}</td><td>{{ format_percent(sample.stats.duplication_rate) }}</td><td>{{ sample.stats.insert_size_peak }} bp</td></tr>{% endfor %}</tbody>
+    </table>
+    <figure class="figure compact">{{ figures.quality_rates|safe }}<figcaption class="figure-caption"><strong>图 5　各样本 Raw 与 Clean 数据的 Q20/Q30 碱基比例。</strong> Q20 与 Q30 分别对应理论错误概率不高于 1% 和 0.1% 的碱基。</figcaption></figure>
+    <div class="two-col">
+      <figure class="figure compact">{{ figures.gc|safe }}<figcaption class="figure-caption"><strong>图 6　各样本 Raw 与 Clean 数据的 GC 含量。</strong> GC 含量按碱基数计算。</figcaption></figure>
+      <figure class="figure compact">{{ figures.processing_rates|safe }}<figcaption class="figure-caption"><strong>图 7　各样本接头修剪率、重叠区校正率与重复率。</strong> 三项指标相互独立，不构成互斥分类。</figcaption></figure>
+    </div>
+    <div class="page-footer"><span>{{ report.main_project_no }} · {{ report.report_no }}</span><span>6</span></div>
+  </section>
+
+  {% for title,r1_key,r2_key,kicker in profile_sections %}
+    {% for r1_svg in figures[r1_key] %}
+      <section class="page profile-page">
+        <div class="section-kicker">{{ kicker }}</div><h2>{{ title }}（R1 / R2）</h2>
+        {% if r1_key == 'quality_r1' %}
+          <p class="small">基于 Clean Reads 绘制。横轴为测序周期，纵轴为该周期所有碱基的平均 Phred 质量值；虚线标示 Q20 和 Q30。R1 与 R2 分开呈现，以观察双端不同区域的质量变化。</p>
+        {% else %}
+          <p class="small">基于 Clean Reads 绘制。横轴为测序周期，纵轴为 A/T/C/G/N 在该周期的碱基比例。该图用于识别随周期变化的组成偏倚；单细胞文库的 Barcode、UMI 和固定结构可产生预期的非均一组成。</p>
+        {% endif %}
+        <div class="profile-pair">
+          <figure class="figure">{{ r1_svg|safe }}<figcaption class="figure-caption"><strong>图 {{ 8 if r1_key == 'quality_r1' else 10 }}　{{ 'R1 逐碱基平均质量分布' if r1_key == 'quality_r1' else 'R1 逐碱基组成分布' }}。</strong> 基于 Clean Reads，按样本分面展示。</figcaption></figure>
+          <figure class="figure">{{ figures[r2_key][loop.index0]|safe }}<figcaption class="figure-caption"><strong>图 {{ 9 if r1_key == 'quality_r1' else 11 }}　{{ 'R2 逐碱基平均质量分布' if r1_key == 'quality_r1' else 'R2 逐碱基组成分布' }}。</strong> 基于 Clean Reads，按样本分面展示。</figcaption></figure>
+        </div>
+        <div class="page-footer"><span>{{ report.main_project_no }} · {{ report.report_no }}</span><span>{{ 7 if r1_key == 'quality_r1' else 8 }}</span></div>
+      </section>
+    {% endfor %}
+  {% endfor %}
+</body>
+</html>

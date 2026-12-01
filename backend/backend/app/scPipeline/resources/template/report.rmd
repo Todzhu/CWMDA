@@ -1,0 +1,681 @@
+---
+title: |
+  `r htmltools::htmlEscape(gsub("[\r\n]", " ", jsonlite::fromJSON("report_context.json")$report_title))`
+author:
+  - name: "杭州广科安德生物科技股份有限公司"
+date:
+  - "`r Sys.Date()`"
+runtime: static
+output:
+  html_document:
+    keep_md: false
+    toc: yes
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    toc_depth: 2
+    theme: flatly
+    number_sections: true
+---
+
+```{r global_options, include=FALSE}
+context <- jsonlite::fromJSON("report_context.json")
+knitr::opts_chunk$set(echo = FALSE, out.width = "92%", message = FALSE, warning = FALSE, fig.align = "center")
+
+suppressPackageStartupMessages({
+  library(knitr)
+})
+
+safe_read_tsv <- function(path) {
+  if (!file.exists(path)) return(data.frame())
+  tryCatch(read.delim(path, sep = "\t", header = TRUE, check.names = FALSE), error = function(e) data.frame())
+}
+
+safe_read_csv <- function(path) {
+  if (!file.exists(path)) return(data.frame())
+  tryCatch(read.csv(path, header = TRUE, check.names = FALSE), error = function(e) data.frame())
+}
+
+fmt_int <- function(x) {
+  x <- suppressWarnings(as.numeric(x))
+  if (is.na(x)) return("0")
+  format(round(x), big.mark = ",", scientific = FALSE, trim = TRUE)
+}
+
+html_escape <- function(x) {
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  x <- gsub(">", "&gt;", x, fixed = TRUE)
+  x <- gsub('"', "&quot;", x, fixed = TRUE)
+  x
+}
+
+include_image <- function(path, width = "92%", caption = NULL) {
+  if (is.null(path) || !nzchar(path)) {
+    return(invisible(NULL))
+  }
+  if (file.exists(path)) {
+    if (!is.null(caption)) {
+      cat(sprintf('<div class="figure-card"><div class="figure-title">%s</div>', html_escape(caption)))
+    } else {
+      cat('<div class="figure-card">')
+    }
+    uri <- knitr::image_uri(path)
+    cat(sprintf('<img src="%s" alt="%s" style="width:%s;" />', uri, html_escape(basename(path)), width))
+    cat('</div>')
+  } else {
+    cat(sprintf('<div class="empty-state">未生成图：%s</div>', html_escape(path)))
+  }
+}
+
+render_kable <- function(data, max_rows = 20) {
+  if (nrow(data) == 0) {
+    cat('<div class="empty-state">暂无可展示表格</div>')
+    return(invisible(NULL))
+  }
+  data <- head(data, max_rows)
+  knitr::kable(
+    data,
+    format = "html",
+    align = "c",
+    escape = TRUE,
+    table.attr = 'class="table table-striped table-hover table-condensed report-table"'
+  )
+}
+
+render_datatable <- function(data, page_length = 20, filter = "none") {
+  if (nrow(data) == 0) {
+    cat('<div class="empty-state">暂无可展示表格</div>')
+    return(invisible(NULL))
+  }
+  if (!requireNamespace("DT", quietly = TRUE)) {
+    render_kable(data, max_rows = page_length)
+    return(invisible(NULL))
+  }
+  DT::datatable(
+    data,
+    rownames = FALSE,
+    filter = filter,
+    class = "stripe hover report-table report-datatable",
+    options = list(
+      pageLength = page_length,
+      lengthMenu = list(c(20, 50, 100, -1), c("20", "50", "100", "全部")),
+      scrollX = TRUE,
+      autoWidth = TRUE,
+      searching = FALSE,
+      dom = 'rt<"datatable-footer"lip>',
+      language = list(
+        lengthMenu = "每页显示 _MENU_ 条",
+        info = "第 _START_ 至 _END_ 条，共 _TOTAL_ 条",
+        infoEmpty = "暂无记录",
+        zeroRecords = "未找到匹配记录",
+        paginate = list(previous = "上一页", `next` = "下一页")
+      )
+    )
+  )
+}
+
+raw_cells <- suppressWarnings(as.numeric(context$cell_num_raw))
+filtered_cells <- suppressWarnings(as.numeric(context$cell_num_after_filter))
+filter_rate <- context$filter_rate
+if (is.na(raw_cells)) raw_cells <- 0
+if (is.na(filtered_cells)) filtered_cells <- 0
+```
+
+<style type="text/css">
+:root {
+  --brand: #1769aa;
+  --brand-2: #0f9f8f;
+  --ink: #172033;
+  --muted: #5c6b82;
+  --line: #d8e2ef;
+  --bg: #f6f9fc;
+  --card: #ffffff;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  font-size: 15px;
+}
+
+body .main-container {
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 28px 28px 56px;
+  background: #fff;
+  box-shadow: 0 18px 55px rgba(15, 35, 65, 0.08);
+}
+
+#header {
+  margin-bottom: 34px;
+  padding: 18px 0 24px;
+  border-bottom: 3px double #9fb4cc;
+  background: #fff;
+  color: var(--ink);
+}
+
+#header h1.title {
+  margin: 0;
+  color: #0f2942;
+  font-size: 29px;
+  font-weight: 720;
+  letter-spacing: 0;
+  line-height: 1.28;
+}
+
+#header .author, #header .date {
+  margin-top: 7px;
+  color: #5a6a7d;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+#header .author::before {
+  display: block;
+  width: 58px;
+  height: 2px;
+  margin: 16px 0 12px;
+  background: var(--brand);
+  content: "";
+}
+
+h1, h2, h3, h4 {
+  color: var(--ink);
+  font-weight: 720;
+  letter-spacing: 0;
+}
+
+h1 {
+  margin-top: 38px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--line);
+  font-size: 25px;
+}
+
+h2 {
+  margin-top: 30px;
+  font-size: 21px;
+}
+
+h3 {
+  margin-top: 24px;
+  font-size: 18px;
+}
+
+p {
+  color: #26384f;
+  line-height: 1.9;
+  text-align: justify;
+}
+
+a {
+  color: var(--brand);
+}
+
+.tocify {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  max-height: calc(100vh - 170px) !important;
+  overflow-y: auto !important;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tocify::-webkit-scrollbar {
+  display: none;
+}
+
+.tocify .active {
+  background-color: var(--brand);
+}
+
+.tocify ul, .tocify li {
+  line-height: 1.2;
+}
+
+.tocify .tocify-item a {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  color: #1f2c3d;
+  font-size: 14px;
+}
+
+.tocify .tocify-subheader .tocify-item a {
+  padding-left: 24px;
+  font-size: 13px;
+  color: #44546a;
+}
+
+.section-card, .figure-card, .note-card {
+  margin: 18px 0;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.note-card {
+  border-left: 4px solid var(--brand-2);
+  background: #f3fbf9;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0 8px;
+}
+
+.metric-card {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.metric-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.metric-value {
+  margin-top: 8px;
+  color: var(--brand);
+  font-size: 25px;
+  font-weight: 760;
+}
+
+.workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 22px;
+}
+
+.workflow-step {
+  min-height: 108px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfdff;
+}
+
+.workflow-step strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--brand);
+}
+
+.figure-card img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px auto;
+}
+
+.figure-title {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.empty-state {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px dashed #c8d4e3;
+  border-radius: 10px;
+  color: var(--muted);
+  background: #f8fbff;
+}
+
+table {
+  font-size: 13px;
+}
+
+th {
+  white-space: nowrap;
+}
+
+.report-table > thead > tr > th {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+
+.dataTables_wrapper {
+  width: 100%;
+  margin: 12px 0 24px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.dataTables_wrapper .datatable-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+
+.dataTables_wrapper .datatable-footer {
+  flex-wrap: wrap;
+}
+
+.dataTables_wrapper .dataTables_length,
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_paginate {
+  float: none;
+  color: #26384f;
+  font-size: 13px;
+}
+
+.dataTables_wrapper .dataTables_length select {
+  height: 30px;
+  margin: 0 6px;
+  padding: 3px 8px;
+  border: 1px solid #c6d3e3;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+  min-width: 30px;
+  margin-left: 4px;
+  padding: 4px 9px;
+  border: 1px solid #c6d3e3 !important;
+  border-radius: 4px;
+  background: #fff !important;
+  color: var(--brand) !important;
+  line-height: 1.35;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.current,
+.dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+  border-color: var(--brand) !important;
+  background: var(--brand) !important;
+  color: #fff !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.disabled {
+  border-color: #dce5ef !important;
+  color: #9aa8b8 !important;
+}
+
+.dataTables_scroll,
+.dataTables_scrollHead,
+.dataTables_scrollBody,
+.dataTables_scrollHeadInner,
+.dataTables_scrollHeadInner table,
+table.dataTable.report-datatable {
+  width: 100% !important;
+}
+
+table.dataTable.report-datatable {
+  margin: 0 !important;
+  border-collapse: collapse !important;
+  border-spacing: 0 !important;
+  font-size: 13px;
+}
+
+table.dataTable.report-datatable > thead > tr > th {
+  padding: 8px 10px !important;
+  border: 1px solid var(--brand) !important;
+  background: var(--brand) !important;
+  color: #fff !important;
+  font-weight: 600;
+  text-align: center;
+}
+
+table.dataTable.report-datatable > tbody > tr > td {
+  padding: 8px 10px !important;
+  border: 0 !important;
+  text-align: center;
+  vertical-align: middle;
+}
+
+table.dataTable.report-datatable.stripe > tbody > tr.odd,
+table.dataTable.report-datatable.display > tbody > tr.odd {
+  background-color: #f7f7f7 !important;
+}
+
+table.dataTable.report-datatable.stripe > tbody > tr.even,
+table.dataTable.report-datatable.display > tbody > tr.even {
+  background-color: #fff !important;
+}
+
+table.dataTable.report-datatable.hover > tbody > tr:hover,
+table.dataTable.report-datatable.display > tbody > tr:hover {
+  background-color: #eef6ff !important;
+}
+
+@media (max-width: 900px) {
+  body .main-container {
+    padding: 18px 14px 40px;
+  }
+  .metric-grid, .workflow-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>
+
+# 项目信息
+
+```{r project_info, results='asis'}
+project_info <- data.frame(
+  基本信息 = c("项目编号", "项目名称", "客户单位", "项目联系人", "样本数量", "平台类型"),
+  项目详情 = c(context$pid, context$ptitle, context$paddress, context$pcustmor, paste0(context$num_sample, " 个"), context$platform_name),
+  check.names = FALSE
+)
+render_kable(project_info, max_rows = 20)
+```
+
+# 技术路线
+
+`r context$platform_tech_route_text`
+
+```{r tech_route_image, results='asis'}
+include_image(context$platform_tech_route_image, caption = context$platform_tech_route_caption)
+```
+
+`r context$platform_source_note`
+
+# 实验方法与分析流程
+
+## 实验方法
+
+### `r context$platform_sample_prep_title`
+
+`r context$platform_sample_prep_text`
+
+### `r context$platform_library_title`
+
+`r context$platform_library_text`
+
+### `r context$platform_sequencing_title`
+
+`r context$platform_sequencing_text`
+
+```{r experiment_image, results='asis'}
+include_image(context$platform_experiment_image, caption = context$platform_experiment_caption)
+```
+
+## 生信分析
+
+`r context$platform_bioinfo_text`
+
+```{r analysis_route_image, results='asis'}
+include_image(file.path(context$resource_root, "template/images/scRNA_analysis_pipeline.png"), caption = "单细胞转录组数据分析流程")
+```
+
+# 分析结果
+
+## 细胞鉴定与质控概览
+
+本项目共分析 `r html_escape(context$num_sample)` 个样本，表达矩阵中共鉴定到 `r html_escape(context$cell_num_raw)` 个原始细胞。经过细胞质控与过滤后，共获得 `r html_escape(context$cell_num_after_filter)` 个高质量细胞用于后续分析；降维聚类共识别出 `r html_escape(context$cluster_num)` 个细胞 cluster，并完成 `r html_escape(context$cell_type_count)` 类细胞类型注释。
+
+## 细胞过滤
+
+单细胞数据中可能存在空液滴、低 RNA 含量细胞、线粒体基因比例过高的损伤细胞以及双胞。过滤后结果用于后续归一化、降维和聚类。
+
+### 过滤前后质量分布 {.tabset .tabset-pills}
+
+#### 过滤前
+
+```{r qc_before_violin, results='asis'}
+include_image("02-Data_QC/orig_nCount_nFeature_voilon.png", caption = "过滤前：nGene、nUMI 与线粒体比例分布")
+```
+
+```{r qc_before_scatter, results='asis'}
+include_image("02-Data_QC/orig_nCount_nFeature_scatter.png", caption = "过滤前：UMI 与线粒体比例 / 基因数关系")
+```
+
+#### 过滤后
+
+```{r qc_after_violin, results='asis'}
+include_image("03-Cell_filter/filtered_nCount_nFeature_voilon.png", caption = "过滤后：nGene、nUMI 与线粒体比例分布")
+```
+
+```{r qc_after_scatter, results='asis'}
+include_image("03-Cell_filter/filtered_nCount_nFeature_scatter.png", caption = "过滤后：UMI 与线粒体比例 / 基因数关系")
+```
+
+## 降维与聚类
+
+过滤后的表达矩阵首先进行总量归一化和对数转换，以降低测序深度差异带来的技术偏倚；随后筛选细胞间变异度较高的基因，用于突出能够区分细胞状态和细胞亚群的表达特征。在多个样本联合分析时，表达矩阵会在统一特征空间中整合，并根据参数选择是否进行批次效应校正，以减少非生物学来源的样本间差异。在特征基因表达矩阵基础上，使用 PCA 将高维表达信息压缩到主要变异方向，保留主要生物学信号并降低噪音。随后基于 PCA 空间构建细胞近邻图，将表达谱相似的细胞连接成图结构，并使用 `r html_escape(context$cluster_method)` 进行图聚类，从而获得具有相似转录组特征的细胞 cluster。最后使用 UMAP 将高维近邻关系投影到二维空间中展示，可按参数追加 t-SNE；图中距离越近，通常表示细胞整体表达模式越相似，不同颜色代表不同 cluster。
+
+### 降维聚类图表 {.tabset .tabset-pills}
+
+#### UMAP
+
+```{r umap_plots, results='asis'}
+include_image("04-Dimension_reduction_cluster/umap_dimplot.png", caption = "UMAP：按 cluster 着色")
+```
+
+#### t-SNE
+
+```{r tsne_plots, results='asis'}
+if (file.exists("04-Dimension_reduction_cluster/tsne_dimplot.png")) {
+  include_image("04-Dimension_reduction_cluster/tsne_dimplot.png", caption = "t-SNE：按 cluster 着色")
+} else {
+  cat("本次未生成 t-SNE 图；请查看聚类参数和运行日志。\n")
+}
+```
+
+#### Cluster 统计
+
+```{r cluster_stats, results='asis'}
+cluster_stats <- safe_read_tsv("04-Dimension_reduction_cluster/cluster_cells_statistics.xls")
+if (nrow(cluster_stats) > 0) {
+  render_datatable(cluster_stats, page_length = 20)
+}
+```
+
+## 特征基因筛选
+
+通过上述聚类分析，细胞已按照整体转录组相似性划分为不同 cluster。为了进一步解释各 cluster 的生物学特征，本项目对每个 cluster 与其余细胞进行差异表达比较，筛选在该 cluster 中相对高表达、且具有群体特异性的基因作为候选 marker genes。Marker 基因分析基于降维聚类结果开展，使用非参数统计方法比较目标 cluster 与背景细胞之间的表达差异，并结合表达比例、差异倍数和校正后显著性水平评估基因的特异性。高置信度 marker 可用于识别细胞亚群、解释功能状态，并作为后续细胞类型注释的重要依据。
+
+### Marker 基因 {.tabset .tabset-pills}
+
+#### Dotplot
+
+```{r marker_dotplot, results='asis'}
+include_image("05-Marker_gene_analysis/dotplot_top3_marker_gene.png", caption = "Top marker dot plot")
+```
+
+#### Heatmap
+
+```{r marker_heatmap, results='asis'}
+include_image("05-Marker_gene_analysis/heatmap_top10_marker_gene.png", caption = "Top marker heatmap")
+```
+
+#### 完整 marker 表
+
+```{r marker_dt, results='asis'}
+markers <- safe_read_tsv("05-Marker_gene_analysis/all_cluster_marker.xls")
+if (nrow(markers) > 0) {
+  render_datatable(markers, page_length = 20)
+} else {
+  cat('<div class="empty-state">暂无 all_cluster_marker.xls 结果。</div>')
+}
+```
+
+## 细胞类型注释
+
+通过差异表达分析和 marker 基因鉴定，可以进一步推断每个细胞群的生物学身份。细胞类型注释通常包括两类思路：一类是基于已知 marker gene 的监督或半监督注释，即根据经典细胞类型标志基因在各 cluster 中的表达模式进行判定；另一类是基于参考表达谱或细胞类型数据库，通过表达相似性进行自动化匹配。
+
+### 注释结果 {.tabset .tabset-pills}
+
+#### 细胞类型 UMAP
+
+```{r celltype_umap, results='asis'}
+include_image("06-Cell_type_annotation/umap_dimplot_celltype.png", caption = "UMAP：按细胞类型着色")
+```
+
+#### Cluster 与细胞类型
+
+```{r annotation_figures, results='asis'}
+include_image("06-Cell_type_annotation/umap_cluster_celltype.png", caption = "Cluster 与细胞类型对应关系")
+```
+
+#### 分组 UMAP
+
+```{r celltype_split, results='asis'}
+include_image("06-Cell_type_annotation/umap_split_group_celltype.png", caption = "UMAP：按分组拆分展示细胞类型")
+```
+
+#### 细胞类型比例
+
+```{r celltype_proportion, results='asis'}
+include_image("06-Cell_type_annotation/celltype_proportion_sample.png", caption = "各样本细胞类型组成比例")
+```
+
+# 个性化分析推荐
+
+单细胞转录组基础分析完成后，可根据项目目的继续开展以下分析：
+
+## 拟时序分析
+
+拟时序分析适用于存在连续发育、分化或状态转换过程的样本。该分析可重建细胞状态轨迹，推断细胞从起始状态到终末状态的相对顺序，并结合关键基因表达变化解释动态调控过程。
+
+```{r pseudotime, results='asis'}
+include_image(file.path(context$resource_root, "template/images/pseudotime_trajectory_plot.svg"), width = "68%", caption = "拟时序轨迹分析示意")
+```
+
+## 细胞通讯分析
+
+细胞通讯分析基于配体-受体表达推断不同细胞类型之间潜在相互作用，可用于分析免疫微环境、肿瘤微环境、炎症反应和组织稳态中的细胞互作网络。
+
+```{r cellchat, results='asis'}
+include_image(file.path(context$resource_root, "template/images/CellPhoneDB.PNG"), width = "68%", caption = "细胞通讯分析示意")
+```
+
+## 肿瘤拷贝数变异分析
+
+对于肿瘤样本，可利用单细胞表达矩阵推断大尺度拷贝数变异，辅助识别恶性细胞群体、分析肿瘤异质性和克隆结构。
+
+```{r infercnv, results='asis'}
+include_image(file.path(context$resource_root, "template/images/infercnv.png"), width = "68%", caption = "inferCNV 分析示意")
+```
+
+## 通路活性分析
+
+GSVA 等方法可将基因表达矩阵转换为通路活性矩阵，用于比较不同样本、cluster 或细胞类型之间的功能通路差异。
+
+```{r gsva, results='asis'}
+include_image(file.path(context$resource_root, "template/images/gsva.png"), width = "68%", caption = "GSVA 通路活性分析示意")
+```
+
+# 参考文献
+
+`r context$platform_references`
+
+- Wolf FA, Angerer P, Theis FJ. Scanpy: large-scale single-cell gene expression data analysis. Genome Biology. 2018.
+
+- Zheng GXY, Terry JM, Belgrader P, et al. Massively parallel digital transcriptional profiling of single cells. Nature Communications. 2017.
+
+- Van der Maaten L, Hinton G. Visualizing Data using t-SNE. Journal of Machine Learning Research. 2008.

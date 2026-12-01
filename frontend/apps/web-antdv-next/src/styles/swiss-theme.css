@@ -1,0 +1,319 @@
+/**
+ * 瑞士精密仪器风全局壳层与组件覆写
+ * 作用范围：全站基础令牌、顶部碳黑仪表栏、哑光左侧导航轨、锐利页签栏、表格与交互细节
+ */
+
+:root,
+:root[data-theme='custom'],
+:root[data-theme='default'] {
+  --font-family:
+    'Geist', 'PingFang SC', 'HarmonyOS Sans SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', system-ui, sans-serif;
+
+  /* 全局基础表面（冷铝灰画布 + 纯白面板 + 哑光侧栏） */
+  --background: 0 0% 100%;
+  --background-deep: 60 8.8% 91.2%;
+  --foreground: 0 0% 7.1%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 7.1%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 7.1%;
+
+  --muted: 60 11.1% 96.5%;
+  --muted-foreground: 60 2.5% 47.1%;
+
+  --secondary: 60 11.1% 96.5%;
+  --secondary-foreground: 0 0% 7.1%;
+
+  --accent: 60 8.8% 91.2%;
+  --accent-dark: 60 6.8% 87.5%;
+  --accent-darker: 60 5.5% 83.5%;
+  --accent-lighter: 60 11.1% 96.5%;
+  --accent-hover: 60 8.8% 91.2%;
+  --accent-foreground: 0 0% 7.1%;
+
+  --border: 60 6.5% 77.3%;
+  --input: 60 6.5% 77.3%;
+  --input-placeholder: 60 2.5% 47.1%;
+  --input-background: 0 0% 100%;
+  --ring: 20.5 90.2% 48.2%;
+  --radius: 0.1875rem;
+
+  /* 侧栏与导航底色（哑光瓷白） */
+  --sidebar: 60 11.1% 96.5%;
+  --sidebar-deep: 60 11.1% 96.5%;
+  --menu: 60 11.1% 96.5%;
+
+  /* 顶部纯白通栏 */
+  --header: 0 0% 100%;
+}
+
+html,
+body {
+  font-family: var(--font-family);
+  font-variant-numeric: tabular-nums;
+  color: var(--swiss-ink);
+  background-color: var(--swiss-canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==================== 顶部纯白通栏 + 最顶端 2px 信号橙细线 + 1px 底边结构线 ==================== */
+header[class*='bg-header'],
+header.bg-header,
+.vben-layout-header {
+  color: #121212 !important;
+  background-color: #ffffff !important;
+  border-top: 2px solid #ea580c !important;
+  border-bottom: 1px solid #c8c8c2 !important;
+  box-shadow: none !important;
+}
+
+header[class*='bg-header'] button:hover,
+header.bg-header button:hover,
+.vben-layout-header button:hover {
+  color: #121212;
+  background-color: #f7f7f5 !important;
+}
+
+header[class*='bg-header'] .ant-breadcrumb,
+header[class*='bg-header'] .ant-breadcrumb a,
+header[class*='bg-header'] .ant-breadcrumb-separator,
+header.bg-header .ant-breadcrumb,
+header.bg-header .ant-breadcrumb a,
+header.bg-header .ant-breadcrumb-separator {
+  color: #7a7a76;
+}
+
+header[class*='bg-header'] .ant-breadcrumb li:last-child,
+header.bg-header .ant-breadcrumb li:last-child {
+  font-weight: 600;
+  color: #121212;
+}
+
+/* 广科安德宽幅官方 Logo 比例适配 + 左对齐极轻中文副标题 + 228px 侧栏贯穿竖线 */
+header[class*='bg-header']:has(> div:first-child img[src*='cwmda-logo']) {
+  padding-left: 0 !important;
+}
+
+header[class*='bg-header'] > div:first-child:has(img[src*='cwmda-logo']) {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 100%;
+  margin-right: 8px;
+  border-right: 1px solid #c8c8c2;
+}
+
+header[class*='bg-header'] > div:first-child:has(img[src*='cwmda-logo']) > div,
+header[class*='bg-header'] > div:first-child:has(img[src*='cwmda-logo']) a {
+  gap: 10px !important;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  padding: 0 12px 0 14px !important;
+}
+
+header img[src*='cwmda-logo'],
+aside img[src*='cwmda-logo'] {
+  width: auto !important;
+  height: 34px !important;
+  max-width: none !important;
+}
+
+.cwmda-header-brand-divider {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1px;
+  height: 16px;
+  background-color: #d4d4ce;
+}
+
+.cwmda-header-brand-subtitle {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6b6b66;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* ==================== 左侧哑光技术导航轨 ==================== */
+aside.bg-sidebar,
+aside[class*='bg-sidebar'] {
+  background-color: #f7f7f5 !important;
+  border-right: 1px solid #c8c8c2 !important;
+}
+
+/* Vben 左侧菜单项锐利选中态 */
+.vben-menu-item,
+.vben-sub-menu-content {
+  border-radius: 3px !important;
+  transition:
+    background-color 160ms var(--ease-workbench),
+    color 160ms var(--ease-workbench),
+    border-color 160ms var(--ease-workbench) !important;
+}
+
+.vben-menu-item.is-active {
+  font-weight: 600 !important;
+  color: #121212 !important;
+  background-color: #ffffff !important;
+  border: 1px solid #121212 !important;
+  box-shadow: inset 3px 0 0 #ea580c !important;
+}
+
+.vben-menu-item.is-active svg {
+  color: #ea580c !important;
+}
+
+/* ==================== 顶部页签栏（Tabbar）锐利扁平化 ==================== */
+.tabs-chrome,
+[class*='layout-tabbar'],
+section.border-b.bg-background {
+  background-color: #f7f7f5 !important;
+  border-bottom: 1px solid #c8c8c2 !important;
+}
+
+.tabs-view .tab-item,
+.vben-tabs-item {
+  border-radius: 2px !important;
+}
+
+/* ==================== 全局 Antdv / VXE 精密工业质感微调 ==================== */
+.ant-btn {
+  box-shadow: none !important;
+  transition:
+    background-color 150ms var(--ease-workbench),
+    border-color 150ms var(--ease-workbench),
+    color 150ms var(--ease-workbench),
+    transform 120ms var(--ease-workbench) !important;
+}
+
+.ant-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ant-btn-default:not(:disabled):hover {
+  color: #121212 !important;
+  background-color: #eaeae7 !important;
+  border-color: #121212 !important;
+}
+
+.ant-tag {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-weight: 500;
+  border-radius: 2px !important;
+}
+
+.ant-tag > svg + span {
+  margin-inline-start: 0 !important;
+}
+
+.ant-tag-default.ant-tag-outlined {
+  border-color: #d6d6d0;
+}
+
+.ant-card {
+  border-color: #c8c8c2 !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+.ant-card-head {
+  background-color: #f7f7f5 !important;
+  border-bottom-color: #c8c8c2 !important;
+}
+
+.ant-table-wrapper .ant-table {
+  border-radius: 3px !important;
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #7a7a76 !important;
+  background-color: #f7f7f5 !important;
+  border-bottom: 1px solid #c8c8c2 !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+  border-bottom-color: #dfdfd9 !important;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background-color: #fafaf7 !important;
+}
+
+/* 全站 Antdv 表格统一瑞士精密底部分页栏 */
+.ant-table-wrapper .ant-table-pagination.ant-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 16px !important;
+  margin: 0 !important;
+  font-variant-numeric: tabular-nums;
+  background-color: #f7f7f5;
+  border-top: 1px solid #c8c8c2;
+}
+
+.ant-pagination .ant-pagination-total-text {
+  margin-inline-end: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #4a4a48;
+}
+
+.ant-pagination .ant-pagination-item {
+  border-radius: 2px !important;
+}
+
+.ant-pagination .ant-pagination-item-active {
+  font-weight: 700;
+  background-color: #fff1e8 !important;
+  border-color: #ea580c !important;
+}
+
+.ant-modal .ant-modal-content,
+.ant-drawer .ant-drawer-content {
+  border: 1px solid #121212;
+  border-radius: 3px !important;
+  box-shadow: 0 12px 32px rgb(18 18 18 / 16%) !important;
+}
+
+.ant-modal .ant-modal-header,
+.ant-drawer .ant-drawer-header {
+  background-color: #f7f7f5;
+  border-bottom: 1px solid #c8c8c2;
+}
+
+/* VXE Grid 表格统一工业线条 */
+.vxe-grid,
+.vxe-table {
+  --vxe-ui-font-color: #121212;
+  --vxe-ui-table-border-color: #dfdfd9;
+  --vxe-ui-table-header-background-color: #f7f7f5;
+  --vxe-ui-table-row-hover-background-color: #fafaf7;
+}
+
+/* 精致窄滚动条 */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #eaeae7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b8b8b2;
+  border-radius: 1px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #7a7a76;
+}

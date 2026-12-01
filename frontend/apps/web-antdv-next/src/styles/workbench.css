@@ -1,0 +1,143 @@
+:root {
+  --font-sans: 'Geist', 'PingFang SC', 'HarmonyOS Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ease-workbench: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-card: 3px;
+  --radius-control: 2px;
+
+  /* 瑞士精密仪器风核心色板（默认亮色工业主题） */
+  --swiss-canvas: #eaeae7;
+  --swiss-surface: #f7f7f5;
+  --swiss-panel: #ffffff;
+  --swiss-ink: #121212;
+  --swiss-ink-muted: #4a4a48;
+  --swiss-ink-subtle: #7a7a76;
+  --swiss-line: #c8c8c2;
+  --swiss-line-soft: #dfdfd9;
+  --swiss-line-strong: #121212;
+  --swiss-signal: #ea580c;
+  --swiss-signal-hover: #c2410c;
+  --swiss-signal-soft: #fff1e8;
+  --swiss-signal-border: #fdba74;
+
+  /* 工作台语义令牌映射 */
+  --workbench-bg-layout: var(--swiss-canvas);
+  --workbench-surface: var(--swiss-panel);
+  --workbench-surface-subtle: var(--swiss-surface);
+  --workbench-surface-hover: #fafaf7;
+  --workbench-border: var(--swiss-line);
+  --workbench-border-soft: var(--swiss-line-soft);
+  --workbench-border-strong: var(--swiss-line-strong);
+  --workbench-text: var(--swiss-ink);
+  --workbench-text-muted: var(--swiss-ink-subtle);
+  --workbench-text-secondary: var(--swiss-ink-muted);
+
+  --workbench-primary-soft: var(--swiss-signal-soft);
+  --workbench-primary-border: var(--swiss-signal-border);
+  --workbench-success-soft: #f0fdf4;
+  --workbench-success-border: #86efac;
+  --workbench-warning-soft: #fffbeb;
+  --workbench-warning-border: #fcd34d;
+  --workbench-danger-soft: #fef2f2;
+  --workbench-danger-border: #fca5a5;
+  --workbench-code-bg: var(--swiss-surface);
+
+  --workbench-shadow-card: none;
+  --workbench-shadow-card-hover: 0 2px 0 rgb(18 18 18 / 8%);
+  --workbench-terminal-bg: #161615;
+  --workbench-terminal-fg: #e5e5e0;
+  --workbench-terminal-border: #2d2d2a;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+.workbench-surface {
+  background-color: var(--workbench-surface);
+  border: 1px solid var(--workbench-border);
+  border-radius: var(--radius-card);
+}
+
+.workbench-surface-strong {
+  background-color: var(--workbench-surface);
+  border: 1px solid var(--workbench-border-strong);
+  border-radius: var(--radius-card);
+}
+
+.workbench-surface-subtle {
+  background-color: var(--workbench-surface-subtle);
+  border: 1px solid var(--workbench-border);
+  border-radius: var(--radius-control);
+}
+
+.workbench-blueprint {
+  color: var(--workbench-terminal-fg);
+  background-color: var(--workbench-terminal-bg);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 4.5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 4.5%) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--workbench-terminal-border);
+  border-radius: var(--radius-control);
+}
+
+.workbench-log-terminal {
+  padding: 12px 14px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--workbench-terminal-fg);
+  word-break: break-word;
+  white-space: pre-wrap;
+  background-color: var(--workbench-terminal-bg);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 3.5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 3.5%) 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--workbench-terminal-border);
+  border-radius: var(--radius-control);
+}
+
+/* 瑞士仪器分段刻度条 */
+.swiss-seg-meter {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.swiss-seg-meter > span {
+  display: block;
+  height: 9px;
+  background-color: #d8d8d2;
+  border-radius: 1px;
+  transition: background-color 220ms var(--ease-workbench);
+}
+
+.swiss-seg-meter > span.is-filled {
+  background-color: var(--swiss-ink);
+}
+
+.swiss-seg-meter > span.is-head {
+  background-color: var(--swiss-signal);
+}
+
+.swiss-seg-meter > span.is-danger {
+  background-color: #dc2626;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

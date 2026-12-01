@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="GSVA preview">
+  <rect width="640" height="360" rx="24" fill="#f8fafc"/>
+  <rect x="40" y="40" width="560" height="280" rx="18" fill="#ffffff" stroke="#dbe4ef" stroke-width="2"/>
+  <text x="70" y="86" fill="#0f172a" font-family="Arial, sans-serif" font-size="28" font-weight="700">GSVA pathway activity</text>
+  <text x="70" y="118" fill="#64748b" font-family="Arial, sans-serif" font-size="16">single-cell pathway scoring and differential analysis</text>
+  <g transform="translate(70 148)">
+    <rect x="0" y="0" width="40" height="30" fill="#2166ac"/>
+    <rect x="42" y="0" width="40" height="30" fill="#67a9cf"/>
+    <rect x="84" y="0" width="40" height="30" fill="#d1e5f0"/>
+    <rect x="126" y="0" width="40" height="30" fill="#fddbc7"/>
+    <rect x="168" y="0" width="40" height="30" fill="#ef8a62"/>
+    <rect x="210" y="0" width="40" height="30" fill="#b2182b"/>
+    <rect x="0" y="32" width="40" height="30" fill="#67a9cf"/>
+    <rect x="42" y="32" width="40" height="30" fill="#d1e5f0"/>
+    <rect x="84" y="32" width="40" height="30" fill="#fddbc7"/>
+    <rect x="126" y="32" width="40" height="30" fill="#ef8a62"/>
+    <rect x="168" y="32" width="40" height="30" fill="#b2182b"/>
+    <rect x="210" y="32" width="40" height="30" fill="#67001f"/>
+    <rect x="0" y="64" width="40" height="30" fill="#d1e5f0"/>
+    <rect x="42" y="64" width="40" height="30" fill="#fddbc7"/>
+    <rect x="84" y="64" width="40" height="30" fill="#ef8a62"/>
+    <rect x="126" y="64" width="40" height="30" fill="#b2182b"/>
+    <rect x="168" y="64" width="40" height="30" fill="#2166ac"/>
+    <rect x="210" y="64" width="40" height="30" fill="#67a9cf"/>
+    <rect x="0" y="96" width="40" height="30" fill="#fddbc7"/>
+    <rect x="42" y="96" width="40" height="30" fill="#ef8a62"/>
+    <rect x="84" y="96" width="40" height="30" fill="#b2182b"/>
+    <rect x="126" y="96" width="40" height="30" fill="#2166ac"/>
+    <rect x="168" y="96" width="40" height="30" fill="#67a9cf"/>
+    <rect x="210" y="96" width="40" height="30" fill="#d1e5f0"/>
+  </g>
+  <g transform="translate(380 150)" fill="none" stroke-width="6" stroke-linecap="round">
+    <path d="M0 120 C40 20 70 150 110 50 S180 80 220 20" stroke="#14b8a6"/>
+    <path d="M0 150 C50 130 70 80 110 110 S170 40 220 90" stroke="#f97316"/>
+  </g>
+  <text x="70" y="298" fill="#334155" font-family="Arial, sans-serif" font-size="18">Heatmap · GSVA score · limma t-value</text>
+</svg>

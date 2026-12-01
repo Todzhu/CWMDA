@@ -1,0 +1,379 @@
+{
+  "version": "1.1",
+  "tool_title": "CellChat 细胞通讯分析",
+  "basic_info": {
+    "runner_type": "r_script",
+    "script_path": "scRNA/cellchat/scripts/cellchat.R",
+    "env_type": "conda",
+    "env_config": {
+      "executable": "/home/ztt/mambaforge/envs/spatial/bin/Rscript",
+      "env_name": "spatial",
+      "conda_path": "/home/ztt/mambaforge/bin/conda"
+    },
+    "is_long_running": 1,
+    "guide_doc": "# CellChat\n\n输入 Seurat 的 RNA 归一化 data 层，兼容多层合并；缺少 data 时从经过校验的原始 counts 做 LogNormalize。细胞类型和分组标签不得缺失。workers 限制1–8。\n\n单组模式导出配受体、通路表和CellChat对象。ComplexHeatmap返回值显式 draw，确保热图真正写入文件。\n\n指定 group_col 时要求恰好两组。按组名字典序固定顺序，差异为第二组减第一组，映射保存在 comparison_groups.csv。不同细胞组成先 liftCellChat 再合并。组文件用group1/group2命名，避免标签中的斜杠改变路径。\n\n比较为汇总表达推断；信息流排名不执行将通讯对当生物学重复的组间显著性检验。CellChat候选通讯不能作为已验证的因果机制。按实际模式显示/下载存在的产物，必要对象缺失时任务失败。\n\n所有工具保存 effective_parameters.json、session_info.txt，任务执行器另外保存 run_manifest.json。"
+  },
+  "input_files": [
+    {
+      "key": "input",
+      "label": "Seurat RDS文件",
+      "required": true,
+      "extensions": ".rds"
+    }
+  ],
+  "param_items": [
+    {
+      "type": "text",
+      "group": "核心参数",
+      "title": "细胞类型列名",
+      "widget": "text",
+      "default": "celltype",
+      "required": true,
+      "description": "metadata中包含细胞类型注释的列名",
+      "key": "celltype_col",
+      "typeWidget": [
+        "text",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "enum": "human, mouse",
+      "type": "string",
+      "group": "核心参数",
+      "title": "物种",
+      "widget": "select",
+      "default": "human",
+      "required": true,
+      "description": "选择分析物种以匹配CellChatDB数据库",
+      "key": "species",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    },
+    {
+      "enum": "all, Secreted Signaling, ECM-Receptor, Cell-Cell Contact",
+      "type": "string",
+      "group": "核心参数",
+      "title": "数据库类别",
+      "widget": "select",
+      "default": "all",
+      "required": false,
+      "description": "选择配受体数据库的信号类型",
+      "key": "db_category",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    },
+    {
+      "type": "integer",
+      "group": "分析参数",
+      "title": "最少细胞数",
+      "widget": "int",
+      "default": 10,
+      "maximum": 100,
+      "minimum": 1,
+      "required": false,
+      "description": "细胞类型中最少细胞数，少于此数的通讯将被过滤",
+      "key": "min_cells",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "enum": "triMean, truncatedMean",
+      "type": "string",
+      "group": "分析参数",
+      "title": "计算方法",
+      "widget": "select",
+      "default": "triMean",
+      "required": false,
+      "description": "通讯概率的计算方法。triMean产生更少但更强的交互，truncatedMean产生更多交互",
+      "key": "compute_type",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    },
+    {
+      "type": "integer",
+      "group": "分析参数",
+      "title": "并行核心数",
+      "widget": "slider",
+      "default": 4,
+      "maximum": 8,
+      "minimum": 1,
+      "required": false,
+      "description": "并行计算的CPU核心数",
+      "key": "workers",
+      "typeWidget": [
+        "integer",
+        "slider"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "text",
+      "group": "比较分析",
+      "title": "分组列名（比较模式）",
+      "widget": "text",
+      "default": "",
+      "required": false,
+      "description": "必须恰好两个非空分组；按组名字典序固定顺序，差异为第二组减第一组。汇总细胞比较不替代患者重复检验。",
+      "key": "group_col",
+      "typeWidget": [
+        "text",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "输出设置",
+      "title": "图片宽度",
+      "widget": "number",
+      "default": 10.0,
+      "maximum": 20,
+      "minimum": 4,
+      "required": false,
+      "description": "输出图片的宽度（单位：英寸）",
+      "key": "width",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "输出设置",
+      "title": "图片高度",
+      "widget": "number",
+      "default": 8.0,
+      "maximum": 20,
+      "minimum": 4,
+      "required": false,
+      "description": "输出图片的高度（单位：英寸）",
+      "key": "height",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "输出设置",
+      "title": "图片分辨率",
+      "widget": "number",
+      "default": 300.0,
+      "maximum": 600,
+      "minimum": 72,
+      "required": false,
+      "description": "PNG 图片的分辨率（DPI）",
+      "key": "dpi",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    }
+  ],
+  "output_items": [
+    {
+      "key": "network_circle",
+      "path": "network_circle.png",
+      "type": "image",
+      "title": "聚合网络图"
+    },
+    {
+      "key": "network_per_celltype",
+      "path": "network_circle_per_celltype.png",
+      "type": "image",
+      "title": "各细胞类型信号发送网络"
+    },
+    {
+      "key": "heatmap_pathway",
+      "path": "heatmap_pathway.png",
+      "type": "image",
+      "title": "信号通路热图"
+    },
+    {
+      "key": "bubble_plot",
+      "path": "bubble_plot.png",
+      "type": "image",
+      "title": "L-R 交互气泡图"
+    },
+    {
+      "key": "signaling_role_out",
+      "path": "signaling_role_heatmap.png",
+      "type": "image",
+      "title": "信号发送角色热图"
+    },
+    {
+      "key": "signaling_role_in",
+      "path": "signaling_role_heatmap_incoming.png",
+      "type": "image",
+      "title": "信号接收角色热图"
+    },
+    {
+      "key": "table_lr",
+      "path": "communications_LR.csv",
+      "type": "table",
+      "title": "配受体通讯数据表"
+    },
+    {
+      "key": "table_pathway",
+      "path": "communications_pathway.csv",
+      "type": "table",
+      "title": "通路通讯数据表"
+    },
+    {
+      "key": "cellchat_rds",
+      "path": "cellchat_object.rds",
+      "type": "download",
+      "title": "CellChat 对象（单组模式）",
+      "visible": false
+    },
+    {
+      "key": "compare_interactions",
+      "path": "compare_interactions.png",
+      "type": "image",
+      "title": "交互数量/强度对比（比较模式）"
+    },
+    {
+      "key": "diff_network",
+      "path": "diff_network_circle.png",
+      "type": "image",
+      "title": "差异网络图（比较模式）"
+    },
+    {
+      "key": "diff_heatmap",
+      "path": "diff_heatmap.png",
+      "type": "image",
+      "title": "差异热图（比较模式）"
+    },
+    {
+      "key": "info_flow",
+      "path": "information_flow_compare.png",
+      "type": "image",
+      "title": "信号通路信息流排名（比较模式）"
+    },
+    {
+      "key": "compare_signaling_out",
+      "path": "compare_signaling_outgoing.png",
+      "type": "image",
+      "title": "信号发送角色对比（比较模式）"
+    },
+    {
+      "key": "compare_signaling_in",
+      "path": "compare_signaling_incoming.png",
+      "type": "image",
+      "title": "信号接收角色对比（比较模式）"
+    },
+    {
+      "key": "compare_network_count",
+      "path": "compare_network_count.png",
+      "type": "image",
+      "title": "各组交互数量网络对比"
+    },
+    {
+      "key": "compare_network_weight",
+      "path": "compare_network_weight.png",
+      "type": "image",
+      "title": "各组交互强度网络对比"
+    },
+    {
+      "key": "cellchat_merged",
+      "path": "cellchat_merged.rds",
+      "type": "download",
+      "title": "合并 CellChat 对象（比较模式）",
+      "visible": false
+    },
+    {
+      "key": "cellchat_object_list",
+      "path": "cellchat_object_list.rds",
+      "type": "download",
+      "title": "各组 CellChat 对象列表（比较模式）",
+      "visible": false
+    },
+    {
+      "key": "comparison_groups",
+      "path": "comparison_groups.csv",
+      "title": "比较顺序与文件映射",
+      "type": "table",
+      "required": false
+    },
+    {
+      "key": "lr_group1",
+      "path": "communications_LR_group1.csv",
+      "title": "第1组配受体通讯",
+      "type": "table",
+      "required": false
+    },
+    {
+      "key": "pathway_group1",
+      "path": "communications_pathway_group1.csv",
+      "title": "第1组通路通讯",
+      "type": "table",
+      "required": false
+    },
+    {
+      "key": "lr_group2",
+      "path": "communications_LR_group2.csv",
+      "title": "第2组配受体通讯",
+      "type": "table",
+      "required": false
+    },
+    {
+      "key": "pathway_group2",
+      "path": "communications_pathway_group2.csv",
+      "title": "第2组通路通讯",
+      "type": "table",
+      "required": false
+    },
+    {
+      "key": "run_manifest",
+      "path": "run_manifest.json",
+      "title": "运行与产物记录",
+      "type": "download",
+      "required": false,
+      "visible": false
+    },
+    {
+      "key": "effective_parameters",
+      "path": "effective_parameters.json",
+      "title": "实际参数",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "session_info",
+      "path": "session_info.txt",
+      "title": "R 软件版本",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "interpretation",
+      "path": "interpretation.txt",
+      "title": "结果解释与限制",
+      "type": "download",
+      "required": true,
+      "visible": false
+    }
+  ],
+  "output_required_any": [
+    [
+      "cellchat_object.rds",
+      "cellchat_merged.rds"
+    ]
+  ],
+  "example_items": []
+}

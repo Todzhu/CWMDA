@@ -1,0 +1,294 @@
+{
+  "version": "1.1",
+  "tool_title": "RCTD 空间反卷积",
+  "basic_info": {
+    "runner_type": "r_script",
+    "script_path": "spatial/rctd/scripts/rctd_deconvolution.R",
+    "env_type": "conda",
+    "env_config": {
+      "env_name": "spatial",
+      "executable": "/home/ztt/mambaforge/envs/spatial/bin/Rscript",
+      "conda_path": "/home/ztt/mambaforge/bin/conda"
+    },
+    "is_long_running": 1,
+    "guide_doc": "# RCTD\n\n实际入口为 scripts/rctd_deconvolution.R。输入：原始RNA counts参考Seurat RDS、空间H5AD；需要参考细胞类型列、空间样本列、有限二维坐标。H5AD obsm['spatial'] 经当前schard转换后通常为 Xspatial_ reduction，可通过coord_reduction指定。\n\n当前前端及结果导出仅支持 doublet；full/multi的数据结构尚未接入，明确拒绝而不是套用doublet注释。并行核心数1–8，默认4。\n\n结果按唯一barcode与原输入对齐。reject和未分类spot不计入比例分母。celltype_proportion.csv/png/pdf 按样本展示通过分类spot的第一类型占比，同一样本只能对应一个分组；每个非空样本比例和为100%。这不是混合细胞权重或真实细胞丰度。rctd_qc.csv记录总spot及纳入数。\n\n所有spot被拒绝时保留空比例表、原始结果及质控，跳过比例图。导出metadata使用显式cell_id。\n\n所有工具保存 effective_parameters.json、session_info.txt，任务执行器另外保存 run_manifest.json。"
+  },
+  "input_files": [
+    {
+      "key": "ref_input",
+      "label": "单细胞参考 RDS 文件",
+      "required": true,
+      "extensions": ".rds"
+    },
+    {
+      "key": "sp_input",
+      "label": "空间转录组 H5AD 文件",
+      "required": true,
+      "extensions": ".h5ad"
+    }
+  ],
+  "param_items": [
+    {
+      "type": "text",
+      "group": "核心参数",
+      "title": "细胞类型列名",
+      "widget": "text",
+      "default": "celltype",
+      "required": true,
+      "description": "单细胞参考数据中细胞类型注释的列名",
+      "key": "celltype_col",
+      "typeWidget": [
+        "text",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "text",
+      "group": "核心参数",
+      "title": "样本列名",
+      "widget": "text",
+      "default": "sample",
+      "required": true,
+      "description": "必须存在的样本列；单样本也需显式标记。每个样本只能对应一个分组。",
+      "key": "sample_col",
+      "typeWidget": [
+        "text",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "text",
+      "group": "核心参数",
+      "title": "分组列名",
+      "widget": "text",
+      "default": "group",
+      "required": false,
+      "description": "空间数据中用于比例统计的分组列名",
+      "key": "group_col",
+      "typeWidget": [
+        "text",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "text",
+      "group": "核心参数",
+      "title": "空间坐标 Reduction",
+      "widget": "text",
+      "default": "Xspatial_",
+      "required": false,
+      "description": "空间坐标存储的 Seurat Reduction 名称",
+      "key": "coord_reduction",
+      "typeWidget": [
+        "text",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "text",
+      "group": "核心参数",
+      "title": "排除细胞类型",
+      "widget": "text",
+      "default": "",
+      "required": false,
+      "description": "需要排除的细胞类型，多个值用逗号分隔",
+      "key": "exclude_celltypes",
+      "typeWidget": [
+        "text",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "enum": "doublet",
+      "type": "string",
+      "group": "RCTD 参数",
+      "title": "RCTD 模式",
+      "widget": "select",
+      "default": "doublet",
+      "required": false,
+      "description": "当前结果接口支持doublet；full/multi尚未接入相应输出，暂不开放",
+      "key": "doublet_mode",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    },
+    {
+      "type": "integer",
+      "group": "RCTD 参数",
+      "title": "最大核心数",
+      "widget": "slider",
+      "default": 4,
+      "maximum": 8,
+      "minimum": 1,
+      "required": false,
+      "description": "RCTD 并行计算核心数",
+      "key": "max_cores",
+      "typeWidget": [
+        "integer",
+        "slider"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "group": "RCTD 参数",
+      "title": "UMI 最小阈值",
+      "widget": "int",
+      "default": 30,
+      "maximum": 1000,
+      "minimum": 1,
+      "required": false,
+      "description": "RCTD 查询对象的 UMI 最小阈值",
+      "key": "umi_min",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "输出设置",
+      "title": "图片宽度",
+      "widget": "number",
+      "default": 8.0,
+      "maximum": 20,
+      "minimum": 4,
+      "required": false,
+      "description": "输出图片宽度，单位 inch",
+      "key": "width",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "输出设置",
+      "title": "图片高度",
+      "widget": "number",
+      "default": 6.0,
+      "maximum": 20,
+      "minimum": 4,
+      "required": false,
+      "description": "输出图片高度，单位 inch",
+      "key": "height",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "group": "输出设置",
+      "title": "图片分辨率",
+      "widget": "int",
+      "default": 300,
+      "maximum": 600,
+      "minimum": 72,
+      "required": false,
+      "description": "PNG 图片 DPI",
+      "key": "dpi",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    }
+  ],
+  "output_items": [
+    {
+      "key": "celltype_proportion",
+      "path": "celltype_proportion.png",
+      "type": "image",
+      "title": "每样本合格 spot 第一类型比例"
+    },
+    {
+      "key": "celltype_proportion_pdf",
+      "path": "celltype_proportion.pdf",
+      "type": "download",
+      "title": "每样本合格 spot 第一类型比例 PDF",
+      "visible": false
+    },
+    {
+      "key": "metadata_table",
+      "path": "rctd_result_all_anno.txt",
+      "type": "table",
+      "title": "RCTD 注释元数据表",
+      "required": true
+    },
+    {
+      "key": "result_rds",
+      "path": "rctd_result_all_anno.rds",
+      "type": "download",
+      "title": "注释后空间数据 RDS",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "rctd_raw",
+      "path": "rctd_result_ls.rds",
+      "type": "download",
+      "title": "RCTD 原始结果 RDS",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "proportion_table",
+      "path": "celltype_proportion.csv",
+      "title": "每样本合格 spot 第一类型比例",
+      "type": "table",
+      "required": true
+    },
+    {
+      "key": "rctd_qc",
+      "path": "rctd_qc.csv",
+      "title": "各样本分类质控",
+      "type": "table",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "run_manifest",
+      "path": "run_manifest.json",
+      "title": "运行与产物记录",
+      "type": "download",
+      "required": false,
+      "visible": false
+    },
+    {
+      "key": "effective_parameters",
+      "path": "effective_parameters.json",
+      "title": "实际参数",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "session_info",
+      "path": "session_info.txt",
+      "title": "R 软件版本",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "interpretation",
+      "path": "interpretation.txt",
+      "title": "结果解释与限制",
+      "type": "download",
+      "required": true,
+      "visible": false
+    }
+  ],
+  "output_required_any": [],
+  "example_items": []
+}

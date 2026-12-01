@@ -1,0 +1,27 @@
+cell_type	organism	markers
+Epithelial	human	EPCAM,KRT8,KRT18
+Epithelial	mouse	Epcam,Krt8,Krt18
+Endothelial	human	PECAM1,CLDN5,VWF
+Endothelial	mouse	Pecam1,Cldn5,Vwf
+Fibroblast	human	DCN,COL1A1,COL1A2
+Fibroblast	mouse	Dcn,Col1a1,Col1a2
+T Cell	human	CD3D,CD3E,CD3G
+T Cell	mouse	Cd3d,Cd3e,Cd3g
+NK Cell	human	NKG7,KLRD1,NCAM1,FCGR3A,GNLY
+NK Cell	mouse	Ncr1,Nkg7,Klrb1c,Klrd1,Gzma
+B Cell	human	MS4A1,CD79A,CD19
+B Cell	mouse	Ms4a1,Cd79a,Cd19
+Plasma Cell	human	CD79A,TNFRSF17,JCHAIN,MZB1,SDC1
+Plasma Cell	mouse	Cd79a,Tnfrsf17,Jchain,Mzb1,Sdc1
+Macrophage	human	C1QA,C1QB,CD68,CD163,ITGAM
+Macrophage	mouse	C1qa,C1qb,Cd68,Adgre1,Itgam
+DC	human	CD1C,FCER1A,CLEC9A,ITGAX,LAMP3
+DC	mouse	Itgax,H2-Aa,Clec9a,Cd209a,Flt3
+pDC	human	LILRA4,IL3RA,CLEC4C,TCF4,IRF7
+pDC	mouse	Siglech,Bst2,Pacsin1,Tcf4,Irf8
+Mast Cell	human	MS4A2,CPA3,TPSAB1
+Mast Cell	mouse	Ms4a2,Cpa3,Mcpt4,Kit,Tpsb2
+Neutrophil	human	S100A8,S100A9,CSF3R,FCGR3B,CXCR2
+Neutrophil	mouse	S100a8,S100a9,Csf3r,Cxcr2,Ly6g
+Stromal	human	RGS5,ACTA2,MYH11
+Stromal	mouse	Rgs5,Acta2,Myh11

@@ -1,0 +1,242 @@
+{
+  "version": "1.1",
+  "tool_title": "scTenifoldKnk 虚拟基因敲除分析",
+  "basic_info": {
+    "runner_type": "r_script",
+    "script_path": "scRNA/scTenifoldKnk/scripts/scTenifoldKnk.R",
+    "env_type": "conda",
+    "env_config": {
+      "env_name": "spatial",
+      "conda_path": "/home/ztt/mambaforge/bin/conda",
+      "executable": "/home/ztt/mambaforge/envs/spatial/bin/Rscript"
+    },
+    "is_long_running": 1,
+    "guide_doc": "# scTenifoldKnk\n\n输入包含原始非负整数 RNA counts 的 Seurat RDS；兼容 Seurat 5 合并后的 counts 层。默认最多5000细胞、2000高变基因、4核心，上限8核心。过滤在稀疏矩阵上完成，稠密化前限制最多5000基因。目标基因须达到 min_cells。\n\nnComp 对应网络构建的 nc_nComp（PC回归），不是张量分解维度。FDR 阈值同时用于表格筛选和图中参考线。FC 表示网络扰动距离倍数，不是表达量倍数。\n\n完整结果 diff_regulation_all.csv 始终导出；显著结果为空时仍导出带表头的 diff_regulation_significant.csv。没有显著基因或有效边时允许省略排名/网络图。\n\n默认示例为通过 counts 校验的 PBMC3K 600细胞子集。旧 humanSkin_demo.rds 非整数 counts 文件仅保留兼容历史路径，不再作为默认示例。\n\n所有工具保存 effective_parameters.json、session_info.txt，任务执行器另外保存 run_manifest.json。"
+  },
+  "input_files": [
+    {
+      "key": "input",
+      "label": "Seurat RDS 文件",
+      "required": true,
+      "extensions": ".rds"
+    }
+  ],
+  "param_items": [
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "敲除基因",
+      "widget": "text",
+      "default": "",
+      "required": true,
+      "description": "目标敲除基因名（如 TP53、MMP12）",
+      "key": "ko_gene",
+      "typeWidget": [
+        "string",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "细胞类型列名",
+      "widget": "metadata_column_select",
+      "default": "",
+      "required": false,
+      "description": "Seurat metadata 中细胞类型注释的列名；不选择时分析全部细胞",
+      "key": "celltype_col",
+      "typeWidget": [
+        "string",
+        "metadata_column_select"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "目标细胞类型",
+      "widget": "metadata_value_select",
+      "default": "",
+      "required": false,
+      "depends_on": "celltype_col",
+      "description": "选择细胞类型列后必填；支持选择或输入多个细胞类型",
+      "required_when": "celltype_col",
+      "key": "celltype",
+      "typeWidget": [
+        "string",
+        "metadata_value_select"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "group": "分析参数",
+      "title": "高变基因数量",
+      "widget": "int",
+      "default": "2000",
+      "required": false,
+      "description": "用于分析的高变基因数量；0表示不筛选，过滤后仍最多允许5000个基因",
+      "minimum": 0,
+      "maximum": 5000,
+      "key": "n_hvg",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "group": "分析参数",
+      "title": "最少表达细胞数",
+      "widget": "int",
+      "default": "10",
+      "required": false,
+      "description": "基因至少在多少个细胞中表达才会被保留",
+      "minimum": 1,
+      "maximum": 10000,
+      "key": "min_cells",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 100,
+      "type": "integer",
+      "group": "分析参数",
+      "title": "最大细胞数",
+      "widget": "int",
+      "default": "5000",
+      "maximum": 10000,
+      "minimum": 100,
+      "required": false,
+      "description": "超出此数量将随机降采样",
+      "key": "max_cells",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "group": "分析参数",
+      "title": "PC 回归主成分数",
+      "widget": "int",
+      "default": "3",
+      "required": false,
+      "description": "网络构建的主成分回归参数 nc_nComp",
+      "minimum": 1,
+      "maximum": 50,
+      "key": "nComp",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 0.01,
+      "type": "number",
+      "group": "分析参数",
+      "title": "FDR 阈值",
+      "widget": "number",
+      "default": "0.05",
+      "required": false,
+      "description": "显著性过滤的 FDR 阈值",
+      "minimum": 1e-10,
+      "maximum": 1,
+      "key": "fdr_threshold",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "widget": "int",
+      "title": "并行核心数",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 8,
+      "group": "分析参数",
+      "key": "ncores",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    }
+  ],
+  "output_items": [
+    {
+      "key": "diff_regulation_all",
+      "path": "diff_regulation_all.csv",
+      "title": "完整差异调控结果",
+      "type": "table",
+      "required": true
+    },
+    {
+      "key": "diff_regulation_significant",
+      "path": "diff_regulation_significant.csv",
+      "type": "table",
+      "title": "显著差异调控基因表",
+      "required": true
+    },
+    {
+      "key": "top_perturbed_genes",
+      "path": "top_perturbed_genes.png",
+      "type": "image",
+      "title": "网络扰动距离 FC 排名（非表达倍数）"
+    },
+    {
+      "key": "volcano_plot",
+      "path": "volcano_plot.png",
+      "type": "image",
+      "title": "Z-score 与 FDR"
+    },
+    {
+      "key": "ko_network",
+      "path": "ko_network.png",
+      "type": "image",
+      "title": "KO 调控网络图"
+    },
+    {
+      "key": "run_manifest",
+      "path": "run_manifest.json",
+      "title": "运行与产物记录",
+      "type": "download",
+      "required": false,
+      "visible": false
+    },
+    {
+      "key": "effective_parameters",
+      "path": "effective_parameters.json",
+      "title": "实际参数",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "session_info",
+      "path": "session_info.txt",
+      "title": "R 软件版本",
+      "type": "download",
+      "required": true,
+      "visible": false
+    }
+  ],
+  "output_required_any": [],
+  "example_items": [
+    {
+      "key": "input",
+      "url": "/api/v1/sys/analysis-tools/tools/data/scRNA/scTenifoldKnk/data/pbmc3k_counts_demo.rds",
+      "name": "PBMC3K 原始 counts 示例",
+      "description": "600个PBMC细胞；保留原始整数RNA counts。可使用常见表达基因，如 LYZ。"
+    }
+  ]
+}

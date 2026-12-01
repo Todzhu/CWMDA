@@ -1,0 +1,369 @@
+{
+  "version": "1.1",
+  "tool_title": "ROE 分析",
+  "basic_info": {
+    "runner_type": "r_script",
+    "script_path": "scRNA/roe/scripts/roe.R",
+    "env_type": "conda",
+    "env_config": {
+      "env_name": "rpy",
+      "conda_path": "/home/ztt/mambaforge/bin/conda"
+    },
+    "is_long_running": 0,
+    "guide_doc": "# ROE\n\n读取 XLSX/XLS 工作簿或 CSV/TSV/TXT；旧版以 .xls 命名的制表符文本按文件签名识别。细胞类型列和分组列不得相同。缺失标签记录从计算中排除，排除数量写入 input_qc.csv。\n\nROE = observed / expected，expected = 行总数 × 列总数 / 全部纳入细胞数。observed_counts.csv 保留分母来源，ROE.csv 为结果；ROE.xls 保留历史兼容。一个分组时 ROE 恒为1并提示。\n\n+、++ 等符号是 ROE 数值区间，不是统计显著性。结果为汇总细胞层面的描述，不替代患者级重复检验。\n\n所有工具保存 effective_parameters.json、session_info.txt，任务执行器另外保存 run_manifest.json。"
+  },
+  "input_files": [
+    {
+      "key": "data_input",
+      "label": "细胞特征数据",
+      "required": true,
+      "extensions": [
+        ".xls",
+        ".xlsx",
+        ".csv",
+        ".tsv",
+        ".txt"
+      ]
+    }
+  ],
+  "param_items": [
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "细胞类型列",
+      "widget": "column_select",
+      "required": true,
+      "description": "输入数据中包含细胞类型注释的列名",
+      "default": "celltype",
+      "key": "celltype",
+      "typeWidget": [
+        "string",
+        "column_select"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "分组列",
+      "widget": "column_select",
+      "required": true,
+      "description": "输入数据中包含样本分组信息的列名",
+      "default": "group",
+      "key": "group",
+      "typeWidget": [
+        "string",
+        "column_select"
+      ],
+      "enum": ""
+    },
+    {
+      "enum": "pal1, pal2, pal3, pal4, pal5",
+      "type": "string",
+      "group": "可视化设置",
+      "title": "调色板",
+      "widget": "palette_select",
+      "default": "pal2",
+      "description": "热图颜色主题",
+      "key": "palette",
+      "typeWidget": [
+        "string",
+        "palette_select"
+      ]
+    },
+    {
+      "type": "boolean",
+      "group": "可视化设置",
+      "title": "显示数值",
+      "widget": "switch",
+      "default": true,
+      "description": "是否在单元格内显示 ROE 数值",
+      "key": "show_value",
+      "typeWidget": [
+        "boolean",
+        "switch"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "boolean",
+      "group": "可视化设置",
+      "title": "显示符号",
+      "widget": "switch",
+      "default": true,
+      "description": "是否在单元格内显示富集符号（+++/++/+等）",
+      "key": "show_symbol",
+      "typeWidget": [
+        "boolean",
+        "switch"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "group": "可视化设置",
+      "title": "小数位数",
+      "widget": "slider",
+      "default": 2,
+      "maximum": 4,
+      "minimum": 0,
+      "description": "ROE 数值保留的小数位数",
+      "key": "value_digits",
+      "typeWidget": [
+        "integer",
+        "slider"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "可视化设置",
+      "title": "文字大小",
+      "widget": "slider",
+      "default": 3,
+      "maximum": 8,
+      "minimum": 1,
+      "description": "单元格内显示的文字大小",
+      "key": "text_size",
+      "typeWidget": [
+        "number",
+        "slider"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "可视化设置",
+      "title": "文字颜色",
+      "format": "color",
+      "widget": "color",
+      "default": "#000000",
+      "description": "单元格内文字的颜色",
+      "key": "text_color",
+      "typeWidget": [
+        "string",
+        "color"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "坐标轴设置",
+      "title": "坐标轴文字大小",
+      "widget": "slider",
+      "default": 10,
+      "maximum": 16,
+      "minimum": 6,
+      "description": "X轴和Y轴标签的文字大小",
+      "key": "axis_text_size",
+      "typeWidget": [
+        "number",
+        "slider"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "坐标轴设置",
+      "title": "X轴标签角度",
+      "widget": "slider",
+      "default": 45,
+      "maximum": 90,
+      "minimum": 0,
+      "description": "X轴标签的旋转角度（0为水平，90为垂直）",
+      "key": "x_angle",
+      "typeWidget": [
+        "number",
+        "slider"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "边框设置",
+      "title": "边框颜色",
+      "format": "color",
+      "widget": "color",
+      "default": "#FFFFFF",
+      "description": "单元格边框的颜色",
+      "key": "tile_border_color",
+      "typeWidget": [
+        "string",
+        "color"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "边框设置",
+      "title": "边框宽度",
+      "widget": "slider",
+      "default": 0.5,
+      "maximum": 3,
+      "minimum": 0,
+      "description": "单元格边框的宽度",
+      "key": "tile_border_width",
+      "typeWidget": [
+        "number",
+        "slider"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "图例设置",
+      "title": "图例标题",
+      "default": "Roe",
+      "description": "颜色图例的标题文字",
+      "key": "legend_title",
+      "typeWidget": [
+        "string",
+        "text"
+      ],
+      "enum": ""
+    },
+    {
+      "enum": "right, left, top, bottom, none",
+      "type": "string",
+      "group": "图例设置",
+      "title": "图例位置",
+      "widget": "select",
+      "default": "right",
+      "description": "图例在图中的位置",
+      "key": "legend_position",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    },
+    {
+      "type": "number",
+      "group": "输出设置",
+      "title": "图片宽度",
+      "widget": "number",
+      "default": 4,
+      "maximum": 20,
+      "minimum": 2,
+      "description": "输出图片的宽度（单位：英寸）",
+      "key": "width",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "输出设置",
+      "title": "图片高度",
+      "widget": "number",
+      "default": 5,
+      "maximum": 20,
+      "minimum": 2,
+      "description": "输出图片的高度（单位：英寸）",
+      "key": "height",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "输出设置",
+      "title": "图片分辨率",
+      "widget": "number",
+      "default": 300,
+      "maximum": 600,
+      "minimum": 72,
+      "description": "PNG 图片的分辨率（DPI），值越高越清晰",
+      "key": "dpi",
+      "typeWidget": [
+        "number",
+        "number"
+      ],
+      "enum": ""
+    }
+  ],
+  "output_items": [
+    {
+      "key": "png",
+      "path": "ROE.png",
+      "type": "image",
+      "title": "ROE 热图 (PNG)",
+      "required": true
+    },
+    {
+      "key": "table",
+      "path": "ROE.csv",
+      "type": "table",
+      "title": "ROE 数据表",
+      "required": true
+    },
+    {
+      "key": "observed",
+      "path": "observed_counts.csv",
+      "title": "纳入细胞计数",
+      "type": "table",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "input_qc",
+      "path": "input_qc.csv",
+      "title": "输入质控",
+      "type": "table",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "pdf",
+      "path": "ROE.pdf",
+      "title": "ROE PDF",
+      "type": "download",
+      "required": false,
+      "visible": false
+    },
+    {
+      "key": "run_manifest",
+      "path": "run_manifest.json",
+      "title": "运行与产物记录",
+      "type": "download",
+      "required": false,
+      "visible": false
+    },
+    {
+      "key": "effective_parameters",
+      "path": "effective_parameters.json",
+      "title": "实际参数",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "session_info",
+      "path": "session_info.txt",
+      "title": "R 软件版本",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "interpretation",
+      "path": "interpretation.txt",
+      "title": "结果解释与限制",
+      "type": "download",
+      "required": true,
+      "visible": false
+    }
+  ],
+  "output_required_any": [],
+  "example_items": [
+    {
+      "key": "data_input",
+      "url": "/api/v1/sys/analysis-tools/tools/data/scRNA/roe/data/all_cell_features.xls",
+      "name": "示例数据",
+      "description": "包含细胞类型和分组信息的单细胞数据表"
+    }
+  ]
+}

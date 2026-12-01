@@ -1,0 +1,14 @@
+{
+  "Immune_All_High.pkl": {
+    "organism": "human",
+    "filename": "Immune_All_High.pkl",
+    "version": "v2",
+    "source": "https://celltypist.cog.sanger.ac.uk/models/Pan_Immune_CellTypist/v2/Immune_All_High.pkl"
+  },
+  "Adult_Mouse_Gut.pkl": {
+    "organism": "mouse",
+    "filename": "Adult_Mouse_Gut.pkl",
+    "version": "v2",
+    "source": "https://celltypist.cog.sanger.ac.uk/models/Mouse_Gut_Casado/v2/Adult_Mouse_Gut.pkl"
+  }
+}

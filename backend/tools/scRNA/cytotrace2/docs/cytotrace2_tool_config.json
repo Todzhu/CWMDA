@@ -1,0 +1,240 @@
+{
+  "version": "1.1",
+  "tool_title": "CytoTRACE2 细胞分化潜能预测",
+  "basic_info": {
+    "runner_type": "r_script",
+    "script_path": "scRNA/cytotrace2/scripts/cytotrace2.R",
+    "env_type": "conda",
+    "env_config": {
+      "env_name": "rpy",
+      "conda_path": "/home/ztt/mambaforge/bin/conda"
+    },
+    "is_long_running": 1,
+    "guide_doc": "# CytoTRACE2\n\n输入 Seurat RDS 或官方 list(expression_data, annotation)。仅接受原始整数 RNA counts 和 gene symbol，不接受 Seurat log-normalized data 或直接使用 Ensembl ID。Seurat 5 多层 counts 会先合并。\n\nspecies=auto 按基因符号推断；human/mouse 手动选择始终保留。用户应核对实际物种；选错物种可能导致基因匹配或模型计算失败。celltype_col 为可选可视化参数。并行核心数1–8，默认4。\n\n输出显式 cell_id 的评分表、完整返回对象 cytotrace2_result.rds 和可用图像。安装版本1.0.0的 plotData 重新计算UMAP，并不复用输入对象的UMAP。分数是分化潜能预测，不是谱系或干性机制的实验证据。\n\n所有工具保存 effective_parameters.json、session_info.txt，任务执行器另外保存 run_manifest.json。"
+  },
+  "input_files": [
+    {
+      "key": "input",
+      "label": "Seurat RDS 文件",
+      "required": true,
+      "extensions": [
+        ".rds"
+      ]
+    }
+  ],
+  "param_items": [
+    {
+      "enum": "auto, human, mouse",
+      "type": "string",
+      "group": "核心参数",
+      "title": "物种",
+      "widget": "select",
+      "default": "auto",
+      "required": true,
+      "description": "auto按gene symbol推断；手动选择不会被自动覆盖。不接受Ensembl ID。",
+      "key": "species",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    },
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "细胞类型列名",
+      "widget": "metadata_column_select",
+      "required": false,
+      "description": "Seurat metadata 中的表型/细胞类型注释列名（可选，用于分组可视化）",
+      "key": "celltype_col",
+      "typeWidget": [
+        "string",
+        "metadata_column_select"
+      ],
+      "enum": ""
+    },
+    {
+      "enum": "counts",
+      "type": "string",
+      "group": "核心参数",
+      "title": "表达矩阵 Slot",
+      "widget": "select",
+      "default": "counts",
+      "description": "仅支持原始RNA counts；不接受log-normalized data",
+      "key": "slot_type",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    },
+    {
+      "step": 1000,
+      "type": "integer",
+      "group": "性能参数",
+      "title": "批量处理大小",
+      "widget": "int",
+      "default": 10000,
+      "maximum": 100000,
+      "minimum": 1000,
+      "description": "大数据集分批处理的细胞数量",
+      "key": "batch_size",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "性能参数",
+      "title": "并行核心数",
+      "widget": "int",
+      "default": 4,
+      "maximum": 8,
+      "minimum": 1,
+      "description": "用于加速计算的 CPU 核心数",
+      "key": "ncores",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "图片参数",
+      "title": "图片宽度",
+      "widget": "int",
+      "default": 8,
+      "description": "输出图片宽度（英寸）",
+      "minimum": 2,
+      "maximum": 20,
+      "key": "width",
+      "typeWidget": [
+        "number",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "number",
+      "group": "图片参数",
+      "title": "图片高度",
+      "widget": "int",
+      "default": 6,
+      "description": "输出图片高度（英寸）",
+      "minimum": 2,
+      "maximum": 20,
+      "key": "height",
+      "typeWidget": [
+        "number",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "group": "图片参数",
+      "title": "图片分辨率",
+      "widget": "int",
+      "default": 300,
+      "description": "输出图片 DPI（建议 150-600）",
+      "minimum": 72,
+      "maximum": 600,
+      "key": "dpi",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    }
+  ],
+  "output_items": [
+    {
+      "key": "scores_table",
+      "path": "cytotrace2_scores.csv",
+      "type": "table",
+      "title": "分化潜能评分表",
+      "required": true
+    },
+    {
+      "key": "umap_potency",
+      "path": "CytoTRACE2_Potency_UMAP.png",
+      "type": "image",
+      "title": "重新计算的 UMAP：潜能"
+    },
+    {
+      "key": "umap_score",
+      "path": "CytoTRACE2_UMAP.png",
+      "type": "image",
+      "title": "重新计算的 UMAP：评分"
+    },
+    {
+      "key": "umap_relative",
+      "path": "CytoTRACE2_Relative_UMAP.png",
+      "type": "image",
+      "title": "重新计算的 UMAP：相对评分"
+    },
+    {
+      "key": "umap_phenotype",
+      "path": "Phenotype_UMAP.png",
+      "type": "image",
+      "title": "重新计算的 UMAP：表型"
+    },
+    {
+      "key": "boxplot",
+      "path": "CytoTRACE2_Boxplot_byPheno.png",
+      "type": "image",
+      "title": "表型分组箱线图"
+    },
+    {
+      "key": "result_rds",
+      "path": "cytotrace2_result.rds",
+      "title": "CytoTRACE2 结果对象",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "run_manifest",
+      "path": "run_manifest.json",
+      "title": "运行与产物记录",
+      "type": "download",
+      "required": false,
+      "visible": false
+    },
+    {
+      "key": "effective_parameters",
+      "path": "effective_parameters.json",
+      "title": "实际参数",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "session_info",
+      "path": "session_info.txt",
+      "title": "R 软件版本",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "interpretation",
+      "path": "interpretation.txt",
+      "title": "结果解释与限制",
+      "type": "download",
+      "required": true,
+      "visible": false
+    }
+  ],
+  "output_required_any": [],
+  "example_items": [
+    {
+      "key": "input",
+      "url": "/api/v1/sys/analysis-tools/tools/data/scRNA/cytotrace2/data/Pancreas_10x_downsampled.rds",
+      "name": "胰腺单细胞示例（RDS）",
+      "description": "胰腺 10x 单细胞数据（降采样版），用于快速体验 CytoTRACE 2 分化潜能预测"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+    "version": "1.0",
+    "tool_title": "PCA 分析",
+    "exported_at": "2026-01-28T11:08:00.000Z",
+    "basic_info": {
+        "runner_type": "r_script",
+        "script_path": "pca/script/pca.R",
+        "guide_doc": "#### PCA 分析 (Principal Component Analysis)\n\n##### 工具简介\n\nPCA（主成分分析）是一种常用的数据降维技术，通过线性变换将高维数据投影到低维空间，同时尽可能保留原始数据的变异信息。广泛应用于蛋白质组学、代谢组学等组学数据的质量控制和分组差异可视化。\n\n##### 结果解读\n\n- **PC1/PC2**：前两个主成分，解释了数据中最大的变异\n- **椭圆**：表示各组样本的分布范围\n- **样本点**：每个点代表一个样本，相近的点表示相似的表达谱\n\n---\n\n##### 输入数据要求\n\n1. **定量数据文件**\n   - 支持 XLS、XLSX、CSV、TSV、TXT 格式\n   - 第一列为特征名称（如蛋白ID）\n   - 其余列为样本定量值\n\n2. **分组文件**\n   - 必须包含 `sample` 和 `group` 两列\n   - sample 列的值需与定量数据的列名一致\n\n---\n\n##### 输出结果\n\n- **PCA_plot.png** - 高分辨率 PCA 散点图\n- **PCA_plot.pdf** - 矢量格式 PCA 图",
+        "video_url": "",
+        "env_type": "system",
+        "env_config": {}
+    },
+    "input_files": [
+        {
+            "key": "data_input",
+            "label": "定量数据",
+            "required": true,
+            "extensions": ""
+        },
+        {
+            "key": "group",
+            "label": "分组文件",
+            "required": true,
+            "extensions": ""
+        }
+    ],
+    "param_items": [
+        {
+            "key": "palette",
+            "typeWidget": [
+                "string",
+                "palette_select"
+            ],
+            "title": "配色方案",
+            "description": "PCA图的配色主题",
+            "default": "lancet",
+            "enum": "npg, lancet, aaas, nejm, jama, jco, ucscgb, d3",
+            "required": false,
+            "group": "可视化设置"
+        },
+        {
+            "key": "ellipse",
+            "typeWidget": [
+                "boolean",
+                "switch"
+            ],
+            "title": "显示椭圆",
+            "description": "是否在各组样本周围绘制椭圆",
+            "default": "true",
+            "enum": "",
+            "required": false,
+            "group": "可视化设置"
+        },
+        {
+            "key": "ellipse_type",
+            "typeWidget": [
+                "string",
+                "select"
+            ],
+            "title": "椭圆类型",
+            "description": "椭圆的形状类型",
+            "default": "convex",
+            "enum": "convex, t, norm, euclid",
+            "required": false,
+            "group": "可视化设置"
+        },
+        {
+            "key": "ellipse_alpha",
+            "typeWidget": [
+                "number",
+                "slider"
+            ],
+            "title": "椭圆透明度",
+            "description": "椭圆填充的透明度（0-1）",
+            "default": "0.1",
+            "enum": "",
+            "required": false,
+            "minimum": 0,
+            "maximum": 1,
+            "group": "可视化设置"
+        },
+        {
+            "key": "pointSize",
+            "typeWidget": [
+                "number",
+                "slider"
+            ],
+            "title": "点大小",
+            "description": "样本点的大小",
+            "default": "4",
+            "enum": "",
+            "required": false,
+            "minimum": 1,
+            "maximum": 10,
+            "group": "可视化设置"
+        },
+        {
+            "key": "axis_title_size",
+            "typeWidget": [
+                "number",
+                "slider"
+            ],
+            "title": "坐标轴标题大小",
+            "description": "X轴和Y轴标题的字体大小",
+            "default": "14",
+            "enum": "",
+            "required": false,
+            "minimum": 8,
+            "maximum": 24,
+            "group": "坐标轴设置"
+        },
+        {
+            "key": "axis_text_size",
+            "typeWidget": [
+                "number",
+                "slider"
+            ],
+            "title": "坐标轴文字大小",
+            "description": "坐标轴刻度标签的字体大小",
+            "default": "14",
+            "enum": "",
+            "required": false,
+            "minimum": 8,
+            "maximum": 24,
+            "group": "坐标轴设置"
+        },
+        {
+            "key": "legend_pos",
+            "typeWidget": [
+                "string",
+                "select"
+            ],
+            "title": "图例位置",
+            "description": "图例在图中的位置",
+            "default": "top",
+            "enum": "top, bottom, left, right, none",
+            "required": false,
+            "group": "图例设置"
+        },
+        {
+            "key": "fig_width",
+            "typeWidget": [
+                "number",
+                "number"
+            ],
+            "title": "图片宽度",
+            "description": "输出图片的宽度（单位：英寸）",
+            "default": "6",
+            "enum": "",
+            "required": false,
+            "minimum": 3,
+            "maximum": 20,
+            "group": "输出设置"
+        },
+        {
+            "key": "fig_height",
+            "typeWidget": [
+                "number",
+                "number"
+            ],
+            "title": "图片高度",
+            "description": "输出图片的高度（单位：英寸）",
+            "default": "5",
+            "enum": "",
+            "required": false,
+            "minimum": 3,
+            "maximum": 20,
+            "group": "输出设置"
+        }
+    ],
+    "output_items": [
+        {
+            "key": "png",
+            "path": "PCA_plot.png",
+            "type": "image",
+            "title": "PCA 散点图 (PNG)"
+        },
+        {
+            "key": "pdf",
+            "path": "PCA_plot.pdf",
+            "type": "file",
+            "title": "PCA 散点图 (PDF)"
+        }
+    ],
+    "example_items": [
+        {
+            "key": "data_input",
+            "name": "定量数据示例",
+            "url": "/api/v1/sys/analysis-tools/tools/pca/examples/data_quant.txt",
+            "description": "蛋白质定量表达矩阵，第一列为蛋白ID，其余列为样本表达值"
+        },
+        {
+            "key": "group",
+            "name": "分组文件示例",
+            "url": "/api/v1/sys/analysis-tools/tools/pca/examples/group.txt",
+            "description": "包含sample和group两列的分组信息文件"
+        }
+    ]
+}

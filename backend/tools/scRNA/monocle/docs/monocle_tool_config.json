@@ -1,0 +1,398 @@
+{
+  "version": "1.1",
+  "tool_title": "Monocle2 拟时序分析",
+  "basic_info": {
+    "runner_type": "r_script",
+    "script_path": "scRNA/monocle/scripts/monocle2.R",
+    "env_type": "conda",
+    "env_config": {
+      "timeout": 86400,
+      "env_name": "rpy",
+      "conda_path": "/home/ztt/mambaforge/bin/conda"
+    },
+    "is_long_running": 1,
+    "guide_doc": "# Monocle2\n\n输入含原始 RNA counts 的 Seurat RDS，兼容 Seurat 5 多层 counts。groupby 用于排序基因检验，需至少两个有效分组。下采样时要求 sample_col 存在。\n\nDDRTree 输出二维轨迹。旧 num_dim 被上游自动参数选择忽略，现从界面隐藏，仅接受旧任务参数兼容。ncores 与 beam_cores 各限制1–8。root_state 必须存在于当前轨迹；根选择仍需生物学依据。\n\nBEAM 使用 cds@auxOrderingData[[\"DDRTree\"]]$branch_points 校验分支点；不再按 State 数估计，也不把非法编号悄悄替换成1。没有分支时记录警告并跳过。热图聚类数不会超过实际基因数。\n\n差异与BEAM TSV导出显式 gene_id，避免行名造成列错位。BEAM关闭或无可画结果时不要求相应图像。轨迹和基因关联不能单独证明细胞转分化方向。\n\n所有工具保存 effective_parameters.json、session_info.txt，任务执行器另外保存 run_manifest.json。"
+  },
+  "input_files": [
+    {
+      "key": "input",
+      "label": "Seurat RDS文件",
+      "required": true,
+      "extensions": ".rds"
+    }
+  ],
+  "param_items": [
+    {
+      "type": "string",
+      "group": "数据处理",
+      "title": "分组列名",
+      "widget": "metadata_column_select",
+      "default": "celltype",
+      "required": false,
+      "description": "metadata 中用于拟时序分组和轨迹着色的列名；示例数据默认使用 celltype",
+      "key": "groupby",
+      "typeWidget": [
+        "string",
+        "metadata_column_select"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "数据处理",
+      "title": "样本列名",
+      "widget": "metadata_column_select",
+      "default": "sample",
+      "required": false,
+      "description": "用于分层下采样的 metadata 列名；示例数据默认使用 sample",
+      "key": "sample_col",
+      "typeWidget": [
+        "string",
+        "metadata_column_select"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 0.01,
+      "type": "number",
+      "group": "数据处理",
+      "title": "下采样比例",
+      "widget": "float",
+      "default": 1.0,
+      "maximum": 1,
+      "minimum": 0.01,
+      "required": false,
+      "description": "下采样比例，1 表示不下采样",
+      "key": "subsample_prop",
+      "typeWidget": [
+        "number",
+        "float"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 0.01,
+      "type": "number",
+      "group": "Monocle参数",
+      "title": "基因最小表达阈值",
+      "widget": "float",
+      "default": 0.1,
+      "minimum": 0,
+      "required": false,
+      "key": "min_expr",
+      "typeWidget": [
+        "number",
+        "float"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "Monocle参数",
+      "title": "基因最少表达细胞数",
+      "widget": "int",
+      "default": 10,
+      "minimum": 1,
+      "required": false,
+      "maximum": 10000,
+      "key": "min_cells",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 0.001,
+      "type": "number",
+      "group": "Monocle参数",
+      "title": "差异基因 qval 阈值",
+      "widget": "float",
+      "default": 0.01,
+      "maximum": 0.5,
+      "minimum": 0.001,
+      "required": false,
+      "key": "qval_cutoff",
+      "typeWidget": [
+        "number",
+        "float"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "Monocle参数",
+      "title": "旧版无效参数（保留兼容）",
+      "widget": "int",
+      "default": 20,
+      "maximum": 50,
+      "minimum": 2,
+      "required": false,
+      "deprecated": true,
+      "description": "DDRTree二维轨迹，此参数不参与计算",
+      "key": "num_dim",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "Monocle参数",
+      "title": "起始状态",
+      "widget": "int",
+      "default": "",
+      "minimum": 1,
+      "required": false,
+      "description": "指定拟时序起始状态；留空时由 Monocle 自动选择",
+      "key": "root_state",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "热图参数",
+      "title": "热图 top 基因数",
+      "widget": "int",
+      "default": 50,
+      "maximum": 200,
+      "minimum": 10,
+      "required": false,
+      "key": "top_genes",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "热图参数",
+      "title": "热图聚类数",
+      "widget": "int",
+      "default": 3,
+      "maximum": 10,
+      "minimum": 2,
+      "required": false,
+      "key": "num_clusters",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "boolean",
+      "group": "BEAM分析",
+      "title": "运行 BEAM 分析",
+      "widget": "switch",
+      "default": false,
+      "required": false,
+      "description": "是否进行分支表达分析；示例数据建议关闭",
+      "key": "run_beam",
+      "typeWidget": [
+        "boolean",
+        "switch"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "BEAM分析",
+      "title": "BEAM 分支点 ID",
+      "widget": "int",
+      "default": 1,
+      "minimum": 1,
+      "required": false,
+      "key": "branch_point",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "BEAM分析",
+      "title": "BEAM 并行核心数",
+      "widget": "int",
+      "default": 4,
+      "maximum": 8,
+      "minimum": 1,
+      "required": false,
+      "key": "beam_cores",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "step": 1,
+      "type": "integer",
+      "group": "BEAM分析",
+      "title": "BEAM 热图基因数",
+      "widget": "int",
+      "default": 100,
+      "maximum": 500,
+      "minimum": 10,
+      "required": false,
+      "key": "beam_top_genes",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "integer",
+      "widget": "int",
+      "title": "差异分析核心数",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 8,
+      "group": "Monocle参数",
+      "key": "ncores",
+      "typeWidget": [
+        "integer",
+        "int"
+      ],
+      "enum": ""
+    }
+  ],
+  "output_items": [
+    {
+      "key": "ordering_genes",
+      "path": "ordering_genes.png",
+      "type": "image",
+      "title": "排序基因质控图"
+    },
+    {
+      "key": "trajectory_combined",
+      "path": "trajectory_combined.png",
+      "type": "image",
+      "title": "轨迹组合图",
+      "required": true
+    },
+    {
+      "key": "trajectory_facet",
+      "path": "trajectory_facet.png",
+      "type": "image",
+      "title": "轨迹分面图"
+    },
+    {
+      "key": "pseudotime_density",
+      "path": "pseudotime_density.png",
+      "type": "image",
+      "title": "Pseudotime 密度图"
+    },
+    {
+      "key": "genes_in_pseudotime",
+      "path": "genes_in_pseudotime.png",
+      "type": "image",
+      "title": "基因沿 Pseudotime 表达"
+    },
+    {
+      "key": "pseudotime_heatmap",
+      "path": "pseudotime_heatmap.png",
+      "type": "image",
+      "title": "Pseudotime 热图"
+    },
+    {
+      "key": "differential_genes",
+      "path": "differential_genes.tsv",
+      "type": "table",
+      "title": "差异基因结果",
+      "required": true
+    },
+    {
+      "key": "pseudotime_diff_genes",
+      "path": "pseudotime_diff_genes.tsv",
+      "type": "table",
+      "title": "Pseudotime 差异基因",
+      "required": true
+    },
+    {
+      "key": "gene_clusters",
+      "path": "gene_clusters.tsv",
+      "type": "table",
+      "title": "基因聚类结果"
+    },
+    {
+      "key": "monocle_cds",
+      "path": "monocle_cds.rds",
+      "type": "download",
+      "title": "Monocle CDS 对象",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "beam_results",
+      "path": "beam_results.tsv",
+      "type": "table",
+      "title": "BEAM 分析结果"
+    },
+    {
+      "key": "beam_heatmap",
+      "path": "beam_heatmap.png",
+      "type": "image",
+      "title": "BEAM 分支热图"
+    },
+    {
+      "key": "beam_gene_clusters",
+      "path": "beam_gene_clusters.tsv",
+      "type": "table",
+      "title": "BEAM 基因聚类"
+    },
+    {
+      "key": "beam_genes_pseudotime",
+      "path": "beam_genes_pseudotime.png",
+      "type": "image",
+      "title": "BEAM 基因表达曲线"
+    },
+    {
+      "key": "run_manifest",
+      "path": "run_manifest.json",
+      "title": "运行与产物记录",
+      "type": "download",
+      "required": false,
+      "visible": false
+    },
+    {
+      "key": "effective_parameters",
+      "path": "effective_parameters.json",
+      "title": "实际参数",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "session_info",
+      "path": "session_info.txt",
+      "title": "R 软件版本",
+      "type": "download",
+      "required": true,
+      "visible": false
+    }
+  ],
+  "output_required_any": [],
+  "example_items": [
+    {
+      "key": "input",
+      "url": "/api/v1/sys/analysis-tools/tools/data/scRNA/monocle/data/monocle2_pbmc3k_official.rds",
+      "name": "官方 PBMC3K 完整示例数据",
+      "description": "官方 PBMC3K 完整数据集，包含 2638 个细胞和 13714 个基因；celltype 已按 Seurat PBMC3K 教程注释为 Naive CD4 T、CD14+ Mono、B、NK 等细胞类型"
+    }
+  ]
+}

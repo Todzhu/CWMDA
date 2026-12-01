@@ -1,0 +1,20 @@
+Cell type	Name	Human	Mouse
+Epithelial 	上皮	EPCAM, KRT8, KRT18	Epcam, Krt8, Krt18
+Endothelial	内皮	PECAM1, CLDN5, VWF	Pecam1, Cldn5, Vwf
+Fibroblast	纤维母(原)细胞	DCN, COL1A1	Dcn, Col1a1
+T Cell	T细胞	CD3D, CD3E, CD3G	Cd3d, Cd3e, Cd3g
+NK Cell	天然杀伤细胞	NKG7, TYROBP, NCAM1, FCGR3	Ncr1
+B Cell	B细胞	CD79A, CD19, MS4A1	Cd79a, Cd19, Ms4a1
+Plasma Cell	浆细胞	CD79A, CD19-, TNFRSF17, JCHAIN	Cd79a, Cd19-, Tnfrsf17, Jchain
+Macrophage	巨噬细胞	C1QA, ITGAM	C1qa, itgam
+DC	树突状细胞	CD1C, ITGAX, CLEC9A, CLEC4C, LAMP3	Cd209a
+pDC	浆细胞样DC细胞，	SIGLECH, CLEC4C, LILRA4, JCHAIN, CD209A
+Mast Cell	柱状细胞	MS4A2, CPA3, TPSAB1	Ms4a2
+Neutrophil	嗜中性粒细胞	S100A9, CSF3R, FCGR3B, HLA-DRA- 	S100a9, Csf3r, Fcgr3, H2-Aa
+DC（dendritic cell）	树突状细胞	CLEC4C, CD1C, CD209A, CLAC10A, LILRA4, CD74.LAMP3
+Macrophage	巨噬细胞	C1QA, CD14, CD68, ITGAM, CD1C-
+Mural cell	壁细胞	KCNJ8, ACTA2, TAGLN, MYL9
+SMC	平滑肌	TAGLN, ATCA2, MYL9, MCAM
+Stem cell	干细胞	HES1, PAX6, MEIS2
+Microglia	小神经胶质细胞	AIF1, SPI1	CTSS
+HPC（Hepatic Progenitor Cells）	肝祖细胞	CD133/PROM1 KRT19 KRT5

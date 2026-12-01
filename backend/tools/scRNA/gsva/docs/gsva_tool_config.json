@@ -1,0 +1,195 @@
+{
+  "version": "1.1",
+  "tool_title": "GSVA 通路活性分析",
+  "basic_info": {
+    "runner_type": "r_script",
+    "script_path": "scRNA/gsva/run_gsva.R",
+    "env_type": "conda",
+    "env_config": {
+      "timeout": 86400,
+      "env_name": "rpy",
+      "conda_path": "/home/ztt/mambaforge/bin/conda"
+    },
+    "is_long_running": 1,
+    "guide_doc": "# GSVA\n\n输入 .rds/.qs Seurat，要求原始RNA counts及至少两个有效分组。每细胞进行1万counts归一化，组内取线性均值后log1p，再用Gaussian GSVA。保留原始组标签，不通过Seurat自动改名。groupA/groupB必须是两个实际存在且不同的分组。\n\n每组只有一个平均表达向量，没有独立生物学重复，因此仅输出描述性GSVA分数及 groupA-groupB 评分差值；不计算limma t值、P值或FDR。差值不是表达logFC。将来增加样本级推断时需显式设计生物学重复及配对关系。\n\n热图显示最多50个高方差通路的原始分数，全部分数和基因集匹配数保存在CSV。新版差值图为 gsva_score_difference.png，历史任务产物不改写。"
+  },
+  "input_files": [
+    {
+      "key": "input",
+      "label": "Seurat 对象文件",
+      "required": true,
+      "extensions": ".qs,.rds"
+    }
+  ],
+  "param_items": [
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "分组列",
+      "widget": "input",
+      "default": "",
+      "fileKey": "input",
+      "required": false,
+      "description": "分组列，至少两组；默认Idents。每组平均表达仅做描述性分析，无生物学重复检验。",
+      "key": "group_col",
+      "typeWidget": [
+        "string",
+        "input"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "前景组",
+      "widget": "input",
+      "default": "",
+      "required": false,
+      "description": "描述性 GSVA 评分差值（groupA - groupB），不计算P值；留空按分组字典序选择",
+      "key": "groupA",
+      "typeWidget": [
+        "string",
+        "input"
+      ],
+      "enum": ""
+    },
+    {
+      "type": "string",
+      "group": "核心参数",
+      "title": "对照组",
+      "widget": "input",
+      "default": "",
+      "required": false,
+      "description": "描述性 GSVA 评分差值（groupA - groupB），不计算P值；留空按分组字典序选择",
+      "key": "groupB",
+      "typeWidget": [
+        "string",
+        "input"
+      ],
+      "enum": ""
+    },
+    {
+      "enum": "Mus musculus, Homo sapiens",
+      "type": "string",
+      "group": "基因集参数",
+      "title": "物种",
+      "widget": "select",
+      "default": "Mus musculus",
+      "required": true,
+      "description": "MSigDB 物种名称",
+      "key": "species",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    },
+    {
+      "enum": "H, C2, C5, C7, C8",
+      "type": "string",
+      "group": "基因集参数",
+      "title": "基因集分类",
+      "widget": "select",
+      "default": "H",
+      "required": true,
+      "description": "MSigDB gene set category",
+      "key": "category",
+      "typeWidget": [
+        "string",
+        "select"
+      ]
+    }
+  ],
+  "output_items": [
+    {
+      "key": "scores",
+      "path": "gsva_scores.csv",
+      "type": "table",
+      "title": "GSVA 评分矩阵",
+      "required": true
+    },
+    {
+      "key": "heatmap",
+      "path": "gsva_heatmap.png",
+      "type": "image",
+      "title": "GSVA 热图"
+    },
+    {
+      "key": "diff_pathways",
+      "path": "gsva_diff_pathways.csv",
+      "type": "table",
+      "title": "描述性通路评分差值（无 P 值）",
+      "required": true
+    },
+    {
+      "key": "score_difference",
+      "path": "gsva_score_difference.png",
+      "type": "image",
+      "title": "描述性评分差值（非 t 值）"
+    },
+    {
+      "key": "heatmap_pdf",
+      "path": "gsva_heatmap.pdf",
+      "type": "download",
+      "title": "热图 PDF",
+      "visible": false
+    },
+    {
+      "key": "raw_qs",
+      "path": "gsva_results.qs",
+      "type": "download",
+      "title": "GSVA 原始结果",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "coverage",
+      "path": "gene_set_coverage.csv",
+      "title": "基因集匹配情况",
+      "type": "table",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "group_counts",
+      "path": "group_cell_counts.csv",
+      "title": "各组细胞数",
+      "type": "table",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "run_manifest",
+      "path": "run_manifest.json",
+      "title": "运行与产物记录",
+      "type": "download",
+      "required": false,
+      "visible": false
+    },
+    {
+      "key": "effective_parameters",
+      "path": "effective_parameters.json",
+      "title": "实际参数",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "session_info",
+      "path": "session_info.txt",
+      "title": "R 软件版本",
+      "type": "download",
+      "required": true,
+      "visible": false
+    },
+    {
+      "key": "interpretation",
+      "path": "interpretation.txt",
+      "title": "结果解释与限制",
+      "type": "download",
+      "required": true,
+      "visible": false
+    }
+  ],
+  "output_required_any": [],
+  "example_items": []
+}

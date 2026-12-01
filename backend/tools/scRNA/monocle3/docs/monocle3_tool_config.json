@@ -1,0 +1,290 @@
+{
+    "version": "1.0",
+    "tool_title": "Monocle3 拟时序分析",
+    "exported_at": "2026-04-08T17:00:00.000Z",
+    "basic_info": {
+        "runner_type": "rscript",
+        "script_path": "monocle3/scripts/monocle3.R",
+        "guide_doc": "#### Monocle3 拟时序分析\n\n##### 工具简介\n\n基于 Monocle3 的单细胞拟时序轨迹分析工具。核心优势：\n- **继承 Seurat UMAP 嵌入** — 支持 Harmony 等批次校正后的降维结果\n- **自动分区（partition）** — 对不连通的细胞群自动划分独立轨迹\n- **graph_test (Moran's I)** — 基于空间自相关发现沿轨迹变化的基因\n- **共表达模块** — 自动聚类轨迹基因为功能模块\n\n**注意：** 轨迹分析应在生物学上相关的细胞亚群中进行（如免疫细胞谱系），而非全部细胞。请先提取目标亚群再运行本工具。\n\n**运行时间取决于细胞数量，通常需要数分钟到数十分钟。**\n\n##### 输入数据\n\n- Seurat RDS 对象（需包含 counts 矩阵、metadata 中的细胞类型注释列、以及 UMAP 降维结果）\n\n##### 输出结果\n\n- 轨迹图（按细胞类型/Pseudotime/分组着色）\n- Pseudotime 分布图（山脊图、密度图）\n- graph_test 轨迹 DEG 结果表\n- 共表达模块热图\n- CDS 对象（可用于后续分析）",
+        "video_url": "",
+        "env_type": "system",
+        "env_config": {
+            "executable": "Rscript"
+        }
+    },
+    "input_files": [
+        {
+            "key": "input",
+            "label": "Seurat RDS文件",
+            "required": true,
+            "extensions": "rds"
+        }
+    ],
+    "param_items": [
+        {
+            "key": "celltype_col",
+            "typeWidget": ["text", "text"],
+            "title": "细胞类型列名",
+            "description": "metadata中包含细胞类型注释的列名",
+            "default": "celltype",
+            "required": true,
+            "group": "核心参数"
+        },
+        {
+            "key": "group_col",
+            "typeWidget": ["text", "text"],
+            "title": "分组列名",
+            "description": "metadata中用于分组着色的列名（如 condition/group）。留空则跳过分组相关可视化",
+            "default": "",
+            "required": false,
+            "group": "核心参数"
+        },
+        {
+            "key": "umap_key",
+            "typeWidget": ["text", "text"],
+            "title": "UMAP名称",
+            "description": "Seurat对象中UMAP的reduction名称。如使用Harmony校正后的UMAP，通常仍为 umap",
+            "default": "umap",
+            "required": false,
+            "group": "核心参数"
+        },
+        {
+            "key": "root_type",
+            "typeWidget": ["text", "text"],
+            "title": "起始细胞类型",
+            "description": "指定轨迹起点的细胞类型名称（需与metadata中的值完全一致）。留空则自动选择中心度最高的节点",
+            "default": "",
+            "required": false,
+            "group": "轨迹参数"
+        },
+        {
+            "key": "close_loop",
+            "typeWidget": ["switch", "switch"],
+            "title": "闭合环路",
+            "description": "是否检测并闭合轨迹环路。对线性分化轨迹建议关闭，仅在确认存在环状分化（如细胞周期）时启用",
+            "default": false,
+            "required": false,
+            "group": "轨迹参数"
+        },
+        {
+            "key": "num_dim",
+            "typeWidget": ["integer", "number"],
+            "title": "PCA维度数",
+            "description": "Monocle3内部PCA的维度数",
+            "default": "50",
+            "minimum": 10,
+            "maximum": 100,
+            "required": false,
+            "group": "轨迹参数"
+        },
+        {
+            "key": "sample_col",
+            "typeWidget": ["text", "text"],
+            "title": "样本列名",
+            "description": "用于分层下采样的样本列名",
+            "default": "sample",
+            "required": false,
+            "group": "下采样"
+        },
+        {
+            "key": "subsample_prop",
+            "typeWidget": ["number", "number"],
+            "title": "下采样比例",
+            "description": "下采样比例(0-1)，1表示不下采样。大数据集（>50K细胞）建议设为0.1-0.3",
+            "default": "1.0",
+            "minimum": 0.01,
+            "maximum": 1.0,
+            "required": false,
+            "group": "下采样"
+        },
+        {
+            "key": "qval_cutoff",
+            "typeWidget": ["number", "number"],
+            "title": "q-value阈值",
+            "description": "graph_test显著性筛选的q-value阈值",
+            "default": "0.05",
+            "minimum": 0.001,
+            "maximum": 0.5,
+            "required": false,
+            "group": "基因分析"
+        },
+        {
+            "key": "morans_i_cutoff",
+            "typeWidget": ["number", "number"],
+            "title": "Moran's I 阈值",
+            "description": "graph_test空间自相关系数筛选阈值。值越大筛选越严格，0.1为常用值",
+            "default": "0.05",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "required": false,
+            "group": "基因分析"
+        },
+        {
+            "key": "resolution",
+            "typeWidget": ["number", "number"],
+            "title": "模块分辨率",
+            "description": "共表达模块的聚类分辨率。值越小模块越少越大，值越大模块越多越细",
+            "default": "0.01",
+            "minimum": 0.001,
+            "maximum": 1.0,
+            "required": false,
+            "group": "基因分析"
+        },
+        {
+            "key": "top_genes",
+            "typeWidget": ["integer", "number"],
+            "title": "Top基因数",
+            "description": "可视化展示的top基因数量",
+            "default": "50",
+            "minimum": 10,
+            "maximum": 200,
+            "required": false,
+            "group": "基因分析"
+        },
+        {
+            "key": "workers",
+            "typeWidget": ["integer", "slider"],
+            "title": "并行核心数",
+            "description": "graph_test和find_gene_modules使用的并行核心数",
+            "default": "4",
+            "minimum": 1,
+            "maximum": 16,
+            "required": false,
+            "group": "运行设置"
+        },
+        {
+            "key": "width",
+            "typeWidget": ["number", "number"],
+            "title": "图片宽度",
+            "description": "输出图片的宽度（单位：英寸）",
+            "default": "10",
+            "minimum": 4,
+            "maximum": 20,
+            "required": false,
+            "group": "输出设置"
+        },
+        {
+            "key": "height",
+            "typeWidget": ["number", "number"],
+            "title": "图片高度",
+            "description": "输出图片的高度（单位：英寸）",
+            "default": "8",
+            "minimum": 4,
+            "maximum": 20,
+            "required": false,
+            "group": "输出设置"
+        },
+        {
+            "key": "dpi",
+            "typeWidget": ["number", "number"],
+            "title": "图片分辨率",
+            "description": "PNG 图片的分辨率（DPI）",
+            "default": "300",
+            "minimum": 72,
+            "maximum": 600,
+            "required": false,
+            "group": "输出设置"
+        }
+    ],
+    "output_items": [
+        {
+            "key": "trajectory_celltype",
+            "path": "trajectory_celltype.png",
+            "type": "image",
+            "title": "轨迹图 — 细胞类型"
+        },
+        {
+            "key": "trajectory_pseudotime",
+            "path": "trajectory_pseudotime.png",
+            "type": "image",
+            "title": "轨迹图 — Pseudotime"
+        },
+        {
+            "key": "trajectory_partition",
+            "path": "trajectory_partition.png",
+            "type": "image",
+            "title": "轨迹图 — Partition"
+        },
+        {
+            "key": "trajectory_group",
+            "path": "trajectory_group.png",
+            "type": "image",
+            "title": "轨迹图 — 分组（需指定分组列）"
+        },
+        {
+            "key": "trajectory_combined",
+            "path": "trajectory_combined.png",
+            "type": "image",
+            "title": "轨迹组合图"
+        },
+        {
+            "key": "pseudotime_ridge",
+            "path": "pseudotime_ridge.png",
+            "type": "image",
+            "title": "Pseudotime 山脊图"
+        },
+        {
+            "key": "pseudotime_density",
+            "path": "pseudotime_density.png",
+            "type": "image",
+            "title": "Pseudotime 密度图（需指定分组列）"
+        },
+        {
+            "key": "pseudotime_density_facet",
+            "path": "pseudotime_density_facet.png",
+            "type": "image",
+            "title": "Pseudotime 分面密度图（需指定分组列）"
+        },
+        {
+            "key": "top_genes_umap",
+            "path": "top_genes_umap.png",
+            "type": "image",
+            "title": "Top轨迹基因UMAP表达"
+        },
+        {
+            "key": "genes_in_pseudotime",
+            "path": "genes_in_pseudotime.png",
+            "type": "image",
+            "title": "Top基因沿Pseudotime表达趋势"
+        },
+        {
+            "key": "gene_modules_heatmap",
+            "path": "gene_modules_heatmap.png",
+            "type": "image",
+            "title": "共表达模块热图"
+        },
+        {
+            "key": "gene_modules_heatmap_group",
+            "path": "gene_modules_heatmap_by_group.png",
+            "type": "image",
+            "title": "共表达模块热图（按分组）"
+        },
+        {
+            "key": "graph_test_all",
+            "path": "graph_test_all.csv",
+            "type": "table",
+            "title": "graph_test 全部结果"
+        },
+        {
+            "key": "graph_test_sig",
+            "path": "graph_test_significant.csv",
+            "type": "table",
+            "title": "graph_test 显著基因"
+        },
+        {
+            "key": "gene_modules_csv",
+            "path": "gene_modules.csv",
+            "type": "table",
+            "title": "共表达模块分配表"
+        },
+        {
+            "key": "monocle3_cds",
+            "path": "monocle3_cds.rds",
+            "type": "file",
+            "title": "Monocle3 CDS对象"
+        }
+    ],
+    "example_items": [],
+    "is_long_running": true,
+    "estimated_duration": 600
+}
