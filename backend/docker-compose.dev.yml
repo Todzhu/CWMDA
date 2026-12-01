@@ -21,7 +21,7 @@ services:
   fba_mysql:
     image: mysql:8.0
     ports:
-      - 13306:3306
+      - 127.0.0.1:13306:3306
     container_name: fba_mysql
     restart: always
     environment:
@@ -40,7 +40,7 @@ services:
   fba_redis:
     image: redis
     ports:
-      - 6379:6379
+      - 127.0.0.1:6379:6379
     container_name: fba_redis
     restart: always
     environment:
@@ -55,8 +55,8 @@ services:
     profiles:
       - rabbitmq
     ports:
-      - 15672:15672
-      - 5672:5672
+      - 127.0.0.1:15672:15672
+      - 127.0.0.1:5672:5672
     container_name: fba_rabbitmq
     restart: always
     environment:

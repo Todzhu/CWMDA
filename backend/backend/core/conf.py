@@ -198,7 +198,7 @@ class Settings(BaseSettings):
 
     # 请求限制配置
     REQUEST_LIMITER_REDIS_PREFIX: str = 'fba:limiter'
-    TRUSTED_PROXY_CIDRS: list[str] = ['127.0.0.1/32', '::1/128', '172.10.10.0/24']
+    TRUSTED_PROXY_CIDRS: list[str] = ['127.0.0.1/32', '::1/128', '172.10.10.0/24', '172.18.0.0/16']
 
     # 时间配置
     DATETIME_TIMEZONE: str = 'Asia/Shanghai'
