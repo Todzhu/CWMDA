@@ -1,0 +1,9 @@
+# Local AI / editor workspace files
+.agents/
+.claude/
+.skills/
+.superpowers/
+.cursor/
+.idea/
+.vscode/
+.DS_Store

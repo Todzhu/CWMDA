@@ -14,6 +14,7 @@ static/examples/
 *.pdf
 *.xls
 *.png
+!app/scPipeline/resources/template/images/*.png
 done
 celerybeat-schedule.*
 median/*
