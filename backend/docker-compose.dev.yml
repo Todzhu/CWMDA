@@ -9,10 +9,13 @@ networks:
 volumes:
   fba_mysql_data:
     name: fba_mysql_data
+    external: true
   fba_redis:
     name: fba_redis
+    external: true
   fba_rabbitmq:
     name: fba_rabbitmq
+    external: true
 
 services:
   fba_mysql:
